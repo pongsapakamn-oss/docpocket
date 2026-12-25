@@ -665,7 +665,7 @@ html[data-theme=dark] .dgc{background:#171a45;border-color:#2a2f6b;box-shadow:no
 .hst{font-style:normal;font-size:13px;font-weight:500}.hst.ok{color:#2a9d5b}.hst.bad{color:#d64545}.hst.info{color:#2f54d9}
 html[data-theme=dark] .hl>.hr{background:#171a45;border-color:#2a2f6b}html[data-theme=dark] .hl .hi2,html[data-theme=dark] .hl .hi2.viewed,html[data-theme=dark] .hl .hi2.copy_saved{background:none;color:#c9cfff}
 
-/* public DEMO build: static เอกสาร / ประวัติ lists in the reference style (rows are not buttons and do nothing) */
+/* public DEMO build: เอกสาร and ประวัติ lists */
 .sdoc .sdh{display:grid;gap:2px;margin:10px 4px 14px}.sdoc .sdh b{font-size:17px;font-weight:600;color:#1f2a6b}.sdoc .sdh span{font-size:13px;color:#5b6b82}
 .sgc{background:#f1f2fb;border-radius:18px;padding:2px 14px;margin:0 0 14px}
 .sri{display:flex;align-items:center;gap:14px;padding:14px 2px;pointer-events:none;-webkit-user-select:none;user-select:none}.sri+.sri{border-top:1px solid #e1e4f5}
@@ -714,3 +714,18 @@ html[data-theme=dark] .hl>.hr{background:#171a45;border-color:#2a2f6b}html[data-
 @media(prefers-reduced-motion:reduce){
   #tap-loader:not([hidden]),.wave-orb::before,.wave-water svg{animation:none}
 }
+
+/* White title and safe area on the two demo list tabs. */
+html.demo-section,html.demo-section body,html.demo-section #app,html.demo-section #app #hdr{background:#fff}
+html.demo-section #app #hdr{padding:max(var(--sat),10px) max(16px,var(--sal),var(--sar)) 0;border-bottom:1px solid #edf0f7}
+.demo-section #hdr h1{margin:0;padding:12px 0;text-align:center;font-size:20px;font-weight:600;line-height:1.5;color:#1f2a6b}
+.demo-section #mn,.demo-section #mn .view>.pn.sdoc{margin-top:0}
+.demo-section #mn .pn.sdoc{background:white;border-radius:0}
+.sdoc button.sri{pointer-events:auto;width:100%;text-align:left}
+.sdoc button.sri:active{background:#e3e6f8}
+#demo-missing{color-scheme:light;margin:auto;width:min(340px,90vw);border:0;border-radius:22px;background:#fff;color:#1f2a6b;padding:26px 22px 20px;text-align:center}
+#demo-missing::backdrop{background:rgba(12,18,53,.48)}
+#demo-missing h2{font-size:21px;margin:0}
+#demo-missing p{margin:10px 0 5px;color:#354260}
+#demo-missing small{color:#596783}
+#demo-missing button{margin-top:20px;width:100%;min-height:46px;border-radius:14px;background:#303891;color:#fff;font-weight:600}
