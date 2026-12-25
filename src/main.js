@@ -905,9 +905,9 @@ function backNav(){
   if(L){if(L.forgot){L.forgot=false;lockDraw()}else if(L.cancel)lockHide();return true}
   if(ED){closeEd();return true}if(S.ap){closeAp();return true}if(S.pi){closeProf();return true}if(S.det){closeDet();return true}if(S.view){closeView();return true}
   if($('#sh.on')){closeSheet();return true}if(S.tab!==0){go(0);return true}return false}
-// In the public demo, keep the wave for navigation, not document card taps or image viewing.
+// In the public demo, show the wave before navigation and card unlock, not flips or enlargement.
 const tapActions=new Set(['goto','scan-to','reveal','flip','open-view','prof-open','view-flip','doc-open','view']);
-const demoCardActions=new Set(['reveal','flip','open-view','view-flip','view']);
+const demoCardActions=new Set(['flip','open-view','view-flip','view']);
 const TAP_MS=560, DOUBLE_TAP_MS=280;
 let pendingTap=null;
 function cancelTap(){

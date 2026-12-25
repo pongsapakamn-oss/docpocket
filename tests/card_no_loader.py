@@ -1,4 +1,4 @@
-"""Regression: card viewing never shows the navigation loader. Local demo only."""
+"""Regression: initial card reveal and navigation show the wave, flips and enlargement do not."""
 import os
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright, expect
@@ -74,13 +74,20 @@ with sync_playwright() as pw:
         page.evaluate('window.waveShown = false')
 
     page.locator('#v0 .rvl').tap()
+    expect(page.locator('#tap-loader')).to_be_visible()
+    assert page.locator('#lock.on').count() == 0, 'Password must follow the wave'
+    assert page.locator('#v0 .flipw.hid').count() == 1, 'Card must remain locked'
     page.locator('#lock.on .pad').wait_for()
-    no_wave()
+    assert page.evaluate('window.waveShown'), 'Initial reveal wave missing'
+    assert page.locator('#tap-loader').evaluate('e => e.hidden')
+    assert page.locator('#v0 .flipw.hid').count() == 1, 'Password still required'
+    reset_wave()
     # The existing public demo test PIN is not a deployment/admin secret.
     for _ in range(8):
         page.locator('#lock [data-k="0"]').tap()
-    expect(page.locator('#lock')).not_to_have_class('on')
+    page.locator('#lock.on').wait_for(state='hidden')
     page.locator('#v0 .flipw:not(.hid)').wait_for()
+    no_wave()
     card = page.locator('#v0 .card3d')
     card.tap()
     expect(card).to_have_class('card3d f')
@@ -117,5 +124,5 @@ with sync_playwright() as pw:
         page.locator(f'#v{i}.on').wait_for()
         assert page.evaluate('window.waveShown'), f'Navigation wave missing for tab {i}'
         assert page.locator('#tap-loader').evaluate('e => e.hidden')
-    print('PASS: home, reveal, flip, enlarge, double tap, expanded view and five navigation tabs')
+    print('PASS: reveal wave before password, unlock without extra wave, flip, enlarge, double tap, expanded view and five navigation tabs')
     browser.close()
