@@ -1,49 +1,46 @@
-import crypto from "crypto";
-import { createClient } from "@supabase/supabase-js";
+import { randomBytes } from 'node:crypto';
+import { database } from '../server/database.js';
+import { hasAccess } from '../server/access.js';
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
-
-  // 1. Who is asking? Check their login token.
-  const token = (req.headers.authorization || "").replace("Bearer ", "");
-  if (!token) return res.status(401).json({ error: "not logged in" });
-  const { data: u, error: ue } = await supabase.auth.getUser(token);
-  if (ue || !u?.user) return res.status(401).json({ error: "not logged in" });
-
-  // 2. Which document, which side, how long?
-  const { documentId, side = "front", minutes = 15 } = req.body || {};
-  if (!documentId || !["front", "back"].includes(side)) {
-    return res.status(400).json({ error: "bad request" });
+  res.setHeader('Cache-Control', 'private, no-store');
+  if (process.env.VITE_DEMO_ONLY === '1') return res.status(404).end();
+  if (req.method !== 'POST') return res.status(405).end();
+  const fail = (status, error) => res.status(status).json({ error });
+  const token = /^Bearer (\S+)$/i.exec(req.headers.authorization || '')?.[1];
+  if (!token) return fail(401, 'Sign in first');
+  try {
+    if (!await hasAccess(req.headers.cookie)) return fail(403, 'Invitation required');
+    const db = database();
+    const { data: auth, error: authError } = await db.auth.getUser(token);
+    if (authError || !auth?.user) return fail(401, 'Sign in first');
+    const { documentId, side = 'front', minutes = 15 } = req.body || {};
+    if (typeof documentId !== 'string' || !uuid.test(documentId) ||
+        !['front', 'back'].includes(side) || !Number.isInteger(minutes) || minutes < 1) {
+      return fail(400, 'Invalid image or duration');
+    }
+    const duration = Math.min(minutes, 1440);
+    const { data: image, error } = await db.from('document_images').select('path')
+      .eq('document_id', documentId).eq('user_id', auth.user.id).eq('side', side).maybeSingle();
+    if (error) return fail(503, 'Image lookup unavailable');
+    if (!image || image.path !== [auth.user.id, documentId, side].join('/')) {
+      return fail(404, 'Image not found');
+    }
+    const host = req.headers.host;
+    if (!host || !/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return fail(400, 'Invalid host');
+    const protocol = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http' : 'https';
+    const code = randomBytes(24).toString('base64url');
+    const expiresAt = new Date(Date.now() + duration * 60000).toISOString();
+    const saved = await db.from('links').insert({
+      code, bucket: 'documents', path: image.path, expires_at: expiresAt
+    });
+    if (saved.error) return fail(503, 'Could not save link');
+    return res.status(200).json({
+      link: `${protocol}://${host}/api/s/${code}`, expiresAt, expiresInMinutes: duration
+    });
+  } catch {
+    return fail(503, 'Sharing unavailable');
   }
-  const mins = Math.min(Math.max(Number(minutes) || 15, 1), 1440); // 1 min to 24 h
-
-  // 3. Make sure this image belongs to the person asking.
-  const { data: img } = await supabase
-    .from("document_images")
-    .select("path")
-    .eq("document_id", documentId)
-    .eq("user_id", u.user.id)
-    .eq("side", side)
-    .maybeSingle();
-  if (!img) return res.status(404).json({ error: "not found" });
-
-  // 4. Create the one-time link.
-  const code = crypto.randomBytes(16).toString("base64url");
-  const { error } = await supabase.from("links").insert({
-    code,
-    bucket: "documents",
-    path: img.path,
-    expires_at: new Date(Date.now() + mins * 60_000).toISOString(),
-  });
-  if (error) return res.status(500).json({ error: "could not create link" });
-
-  return res.status(200).json({
-    link: `https://${req.headers.host}/api/s/${code}`,
-    expiresInMinutes: mins,
-  });
 }
