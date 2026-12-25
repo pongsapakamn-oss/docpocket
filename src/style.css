@@ -2,7 +2,7 @@
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--hd:#303891;--pri:#303891;--blue:#2f54d9;--mint:#ecebfa;--amb:#2f54d9;--ambt:#fff;--bg:#e8eaf6;--sf:#fff;--sf2:#f4f5fb;--tx:#1b1d3a;--mt:#6a6e8e;--ln:#e5e7f2;--red:#c62828;--sh:0 20px 70px rgba(30,28,100,.3)}
 /* dark palette only when the user picks it in Settings (ธีม) — see DARK THEME block at the end */
 html,body{height:100%;overflow:hidden}
-:root{--viewport-height:100%}
+:root{--viewport-height:100%;--app-header:#303891}
 @supports(height:100dvh){:root{--viewport-height:100dvh}}
 body{font-family:'Noto Sans Thai',Loma,Thonburi,system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;justify-content:center;align-items:center;overflow:hidden;line-height:1.45}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -198,10 +198,10 @@ input[type=range]{width:100%;accent-color:var(--pri)}
 :root{--ink:#14213d;--muted:#5b6b82;--line:#d9e1ec;--brand:#303891}
 body{font-family:'Prompt','Noto Sans Thai',Loma,Thonburi,system-ui,-apple-system,Tahoma,sans-serif;background:#fff;color:var(--ink);-webkit-text-size-adjust:100%;overscroll-behavior:none}
 @media(min-width:520px){body{background:#0b0d1f}#app{box-shadow:0 0 40px rgba(0,0,0,.5)}}
-#app{display:flex;flex-direction:column;background:#303891;color:var(--ink);--sf:#fff;--tx:#14213d;--mt:#5b6b82;--ln:#d9e1ec;--sf2:#f4f6fa;--mint:#f0eff8;--pri:#303891}
+#app{display:flex;flex-direction:column;background:var(--app-header);color:var(--ink);--sf:#fff;--tx:#14213d;--mt:#5b6b82;--ln:#d9e1ec;--sf2:#f4f6fa;--mint:#f0eff8;--pri:#303891}
 @media(prefers-color-scheme:dark){:root{--hd:#303891;--pri:#303891;--blue:#2f54d9;--mint:#f0eff8;--bg:#eef2f7;--sf:#fff;--sf2:#f4f6fa;--tx:#14213d;--mt:#5b6b82;--ln:#d9e1ec;--red:#c62828}}
 #app:not(.rdy) #hdr,#app:not(.rdy) #mn,#app:not(.rdy) #nv,#app:not(.rdy) #fab{display:none}
-#hdr{flex:none;background:#303891;color:#fff;padding:max(var(--sat),10px) 18px 74px}
+#hdr{flex:none;background:var(--app-header);color:#fff;padding:max(var(--sat),10px) 18px 74px}
 @media(max-width:374px){#hdr{padding:max(var(--sat),6px) 12px 70px}}
 #mn{position:relative;flex:1;min-height:0;margin-top:-66px;z-index:2}
 .view{position:absolute;inset:0;padding:0 16px;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -449,8 +449,8 @@ input:focus,select:focus,textarea:focus{border-color:#303891;box-shadow:0 0 0 3p
 #vwr .vt .vtr{display:flex;gap:10px}
 
 /* ===== DARK THEME (Settings > การแสดงผล > ธีม) ===== */
-html[data-theme=dark]{--bg:#05061a;--sf:#11132f;--sf2:#181b40;--tx:#e8eaff;--mt:#a4a9d4;--ln:#262b5c;--ink:#e8eaff;--muted:#a4a9d4;--line:#2a2f63;--mint:#1d2150;--blue:#8da2ff;--amb:#6f8bff;color-scheme:dark}
-html[data-theme=dark] body{background:#05061a;color:#e8eaff}html[data-theme=dark] #app,html[data-theme=dark] #hdr,html[data-theme=dark] .dfoot{background:#262c78;color:#e8eaff}html[data-theme=dark] .sb{box-shadow:0 0 0 5px #0f1131}
+html[data-theme=dark]{--app-header:#262c78;--bg:#05061a;--sf:#11132f;--sf2:#181b40;--tx:#e8eaff;--mt:#a4a9d4;--ln:#262b5c;--ink:#e8eaff;--muted:#a4a9d4;--line:#2a2f63;--mint:#1d2150;--blue:#8da2ff;--amb:#6f8bff;color-scheme:dark}
+html[data-theme=dark] body{background:#05061a;color:#e8eaff}html[data-theme=dark] #app,html[data-theme=dark] #hdr,html[data-theme=dark] .dfoot{background:var(--app-header);color:#e8eaff}html[data-theme=dark] .sb{box-shadow:0 0 0 5px #0f1131}
 html[data-theme=dark] .pn,html[data-theme=dark] .pf-body,html[data-theme=dark] .sheet,html[data-theme=dark] .pwb{background:#11132f;color:#e8eaff}
 html[data-theme=dark] .tile{color:#d9dcff}html[data-theme=dark] .tile .ic{background:#20245a}html[data-theme=dark] .tile .ic svg{stroke:#b8c0ff}
 html[data-theme=dark] .nc{background:#171a3d;border-color:#2a2f63}html[data-theme=dark] .nc b{color:#eef0ff}html[data-theme=dark] .nc p,html[data-theme=dark] .nc-dt{color:#c6cbef}
@@ -612,12 +612,18 @@ html[data-theme=dark] input[type=date]{background:#0f1131;border-color:#2f3570;c
 
 /* Phones use the actual visible viewport. Keep the desktop presentation unchanged. */
 @media (max-width:519px), (pointer:coarse) and (max-height:639px){
-  body{height:var(--viewport-height);min-height:0;align-items:flex-start;background:var(--sf)}
+  body{height:var(--viewport-height);min-height:0;align-items:flex-start}
   #app{width:100%;max-width:none;height:100%;min-height:0;border-radius:0;box-shadow:none}
   #hdr{padding-left:max(18px,var(--sal));padding-right:max(18px,var(--sar))}
   .view{padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar))}
   #nv .ni{min-width:0}
   #nv .sb{width:clamp(52px,16vw,68px);height:clamp(52px,16vw,68px)}
+}
+/* iOS Home Screen chrome samples the document background. Give both the
+   root and body the header color, while the navigation paints its own surface.
+   This does not change the viewport or add any height. */
+@media (display-mode:standalone), (max-width:519px), (pointer:coarse) and (max-height:639px){
+  html,body,html[data-theme=dark] body{background-color:var(--app-header)}
 }
 @media (max-width:374px){
   #hdr{padding-left:max(12px,var(--sal));padding-right:max(12px,var(--sar))}
