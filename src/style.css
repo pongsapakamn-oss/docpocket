@@ -623,7 +623,7 @@ html[data-theme=dark] input[type=date]{background:#0f1131;border-color:#2f3570;c
    root and body the header color, while the navigation paints its own surface.
    This does not change the viewport or add any height. */
 @media (display-mode:standalone), (max-width:519px), (pointer:coarse) and (max-height:639px){
-  html,body,html[data-theme=dark] body{background-color:var(--app-header)}
+  html,body,html[data-theme=dark] body{background-color:var(--viewer-chrome,var(--app-header))}
 }
 @media (max-width:374px){
   #hdr{padding-left:max(12px,var(--sal));padding-right:max(12px,var(--sar))}
@@ -755,3 +755,8 @@ html.saved-detail #hdr h1{color:white}
 .birth-scan [data-act="scan-fit"],.birth-scan [data-act="scan-adjust"],.birth-scan .gd{display:none}
 .birth-scan .vf{aspect-ratio:297/210}
 .birth-scan .vf video{object-fit:contain}
+
+/* Match iOS chrome to the profile beneath the Home viewer's black overlay. */
+html.home-viewer #vwr{background:rgba(0,0,0,.15)}
+html.home-viewer{--viewer-chrome:#292f7b}
+html.home-viewer[data-theme=dark]{--viewer-chrome:#202566}
