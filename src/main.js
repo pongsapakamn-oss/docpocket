@@ -905,8 +905,9 @@ function backNav(){
   if(L){if(L.forgot){L.forgot=false;lockDraw()}else if(L.cancel)lockHide();return true}
   if(ED){closeEd();return true}if(S.ap){closeAp();return true}if(S.pi){closeProf();return true}if(S.det){closeDet();return true}if(S.view){closeView();return true}
   if($('#sh.on')){closeSheet();return true}if(S.tab!==0){go(0);return true}return false}
-// Animate user taps only. Initial rendering, automatic redirects and camera controls stay immediate.
+// In the public demo, keep the wave for navigation, not document card taps or image viewing.
 const tapActions=new Set(['goto','scan-to','reveal','flip','open-view','prof-open','view-flip','doc-open','view']);
+const demoCardActions=new Set(['reveal','flip','open-view','view-flip','view']);
 const TAP_MS=560, DOUBLE_TAP_MS=280;
 let pendingTap=null;
 function cancelTap(){
@@ -915,22 +916,29 @@ function cancelTap(){
   pendingTap=null;
   $('#tap-loader').hidden=true;
 }
-function afterWave(run,card=null){
-  const now=performance.now();
-  // One animation covers both taps. Change the pending flip to an enlargement.
-  if(card && pendingTap?.card===card && now-pendingTap.start<DOUBLE_TAP_MS){
-    pendingTap.card=null;
-    pendingTap.run=A['open-view'];
-    return;
-  }
-  if(pendingTap)clearTimeout(pendingTap.timer);
+function afterWave(run){
+  cancelTap();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   $('#tap-loader').hidden=false;
-  const tap=pendingTap={run,card,start:now};
+  const tap=pendingTap={run};
   tap.timer=setTimeout(()=>{
     cancelTap();
     tap.run();
-  },reduced?(card?DOUBLE_TAP_MS:100):TAP_MS);
+  },reduced?100:TAP_MS);
+}
+function afterCardTap(run,card){
+  const now=performance.now();
+  if(pendingTap?.card===card && now-pendingTap.start<DOUBLE_TAP_MS){
+    cancelTap();
+    return A['open-view']();
+  }
+  // Wait silently for a possible second tap, without displaying a loader.
+  cancelTap();
+  const tap=pendingTap={run,card,start:now};
+  tap.timer=setTimeout(()=>{
+    cancelTap();
+    if(card.isConnected)tap.run();
+  },DOUBLE_TAP_MS);
 }
 function dispatchTap(e){
   const t=e.target.closest('[data-act]');
@@ -938,10 +946,10 @@ function dispatchTap(e){
   const action=t.dataset.act,f=A[action];
   if(!f)return;
   const run=()=>f(t.dataset,t,e);
-  if(!tapActions.has(action)){cancelTap();return run()}
   if(action==='flip' && Date.now()-(S.swiped||0)<400)return;
-  const card=demoOnly && t.classList.contains('card3d') ? t : null;
-  afterWave(run,card);
+  if(demoOnly && action==='flip' && t.classList.contains('card3d'))return afterCardTap(run,t);
+  if(!tapActions.has(action)||(demoOnly&&demoCardActions.has(action))){cancelTap();return run()}
+  afterWave(run);
 }
 /* ===================== boot ===================== */
 function boot(){
@@ -969,7 +977,7 @@ function boot(){
   addEventListener('popstate',()=>{if(S.leaving||!S.hs)return;if(backNav()){try{history.pushState({dp:1},'')}catch(e){}}else{S.leaving=true;history.back()}});
   $('#lock').addEventListener('click',e=>{if(e.target.id==='lock'&&L&&L.cancel&&!L.forgot)lockHide()}); // tap the dimmed area to cancel
   $('#bd').addEventListener('click',closeSheet);
-  $('#vwr').addEventListener('click',e=>{const v=S.view;if(v&&!v.moved&&e.target.closest('#vbox')&&!e.target.closest('button'))afterWave(A['view-flip'])});
+  $('#vwr').addEventListener('click',e=>{const v=S.view;if(v&&!v.moved&&e.target.closest('#vbox')&&!e.target.closest('button')){if(demoOnly){cancelTap();A['view-flip']()}else afterWave(A['view-flip'])}});
   ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>$('#vwr').addEventListener(t,vPtr));
   $('#vwr').addEventListener('wheel',e=>{if(S.view&&e.target.closest('#vbox')){e.preventDefault();vZoom(S.view.z*Math.exp(-e.deltaY*.002))}},{passive:false});
   addEventListener('resize',fitV);
