@@ -714,3 +714,5 @@ html[data-theme=dark] .hl>.hr{background:#171a45;border-color:#2a2f6b}html[data-
 @media(prefers-reduced-motion:reduce){
   #tap-loader:not([hidden]),.wave-orb::before,.wave-water svg{animation:none}
 }
+
+.archive-note{border:1px solid var(--line);border-radius:10px;background:var(--mint);color:var(--ink);padding:10px 12px;font-size:12px;margin:14px 0}

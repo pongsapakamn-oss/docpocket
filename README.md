@@ -235,3 +235,13 @@ the content, open and close the keyboard, background and restore the app. The na
 its controls should stay above the home indicator. The Settings footer diagnostic
 (five taps) shows the viewport and navigation measurements without changing them.
 Test both a small iPhone and an iPhone 16 Pro / Pro Max on actual iOS.
+
+### Demo announcement defaults
+
+The public demo uses six archived reference examples in
+`src/demo-announcements.js`, adapted from the supplied announcement photos.
+The dates refer to historical source material. The demo uses independent icons
+and labels these items as archival examples throughout the announcement UI.
+They are not current government notices or features of DocPocket.
+Saved custom announcement lists continue to take precedence over defaults.
+The separate account-based app retains its previous defaults.
