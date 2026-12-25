@@ -435,11 +435,12 @@ function drawView(){
   $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
-  if(demoOnly)$('#vwr .vt').insertAdjacentHTML('afterbegin',`
+  const personal=configured&&!demoOnly&&!isMock&&!S.demo&&!!S.user?.id;
+  if(demoOnly||personal)$('#vwr .vt').insertAdjacentHTML('afterbegin',`
     <div class="hi viewer-profile">
       <span class="avb"><img src="${esc(avSrc())}" alt=""></span>
       <div class="hmid">
-        <div class="hrow"><span>สวัสดี</span><span class="badge">ONLINE</span><span class="viewer-mode">โหมดสาธิต</span></div>
+        <div class="hrow"><span>${personal?'DocPocket':'สวัสดี'}</span><span class="badge">ONLINE</span>${personal?'':'<span class="viewer-mode">โหมดสาธิต</span>'}</div>
         <div class="hname">คุณ ${esc(dname())}</div>
       </div>
     </div>`);
