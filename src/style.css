@@ -729,3 +729,21 @@ html.demo-section #app #hdr{padding:max(var(--sat),10px) max(16px,var(--sal),var
 #demo-missing p{margin:10px 0 5px;color:#354260}
 #demo-missing small{color:#596783}
 #demo-missing button{margin-top:20px;width:100%;min-height:46px;border-radius:14px;background:#303891;color:#fff;font-weight:600}
+
+/* Personal previews share the Home card's content width and proportions. */
+.saved-page{text-align:center;padding-bottom:100px}
+.saved-page h2{font-size:19px;color:#1f2a6b;margin:4px 0}
+.saved-page small{display:block;color:#596783;margin-bottom:16px}
+.saved-page .seg{margin:0 0 10px}
+.saved-back,.saved-tools button{color:#303891;font-weight:600;min-height:44px}
+.saved-back{display:block}
+.saved-tools{display:flex;align-items:center;justify-content:space-between;color:#354260}
+.saved-panel{margin-bottom:14px}
+.saved-frame{position:relative;display:grid;place-content:center;justify-items:center;gap:8px;width:100%;aspect-ratio:856/540;overflow:hidden;border-radius:16px;background:#eef0fb;color:#303891}
+.saved-frame .pimg{position:absolute;inset:0}
+.saved-page.birth .saved-frame{aspect-ratio:210/297;width:90%;margin:auto;border-radius:6px}
+.saved-panel .bt{margin-top:10px}
+.saved-demo{position:absolute;left:50%;transform:translateX(-50%);color:white;background:#202858;padding:5px 10px;border-radius:14px;white-space:nowrap}
+.birth-scan [data-act="scan-fit"],.birth-scan [data-act="scan-adjust"],.birth-scan .gd{display:none}
+.birth-scan .vf{aspect-ratio:297/210}
+.birth-scan .vf video{object-fit:contain}
