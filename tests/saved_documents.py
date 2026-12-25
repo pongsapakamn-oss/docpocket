@@ -98,19 +98,23 @@ with sync_playwright() as pw:
             if kind != 'birth':
                 assert abs(img.bounding_box()['width'] - width) < 1
         if kind == 'house':
-            loc('.saved-frame').last.tap()
-            expect(loc('#vflip')).to_have_class('vflip f')
-            loc('#vwr [data-act="view-close"]').tap()
+            for index,side in enumerate(('front','back')):
+                loc('.saved-frame').nth(index).tap()
+                expect(loc('#vwr.on #vbox img')).to_have_attribute('data-vimg',side)
+                expect(loc('#vwr #vflip, #vwr .bk, #vwr [data-act="view-flip"]')).to_have_count(0)
+                loc('#vbox').tap()
+                expect(loc('#vwr.on #vbox img')).to_have_attribute('data-vimg',side)
+                loc('#vwr [data-act="view-close"]').tap()
         if kind == 'id':
             loc('.saved-frame').first.tap()
         else:
             loc('.saved-footer button').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
-        expect(loc('#vwr .viewer-mode')).to_have_text('โหมดสาธิต')
+        expect(loc('#vwr .viewer-mode')).to_have_text('DocPocket · โหมดสาธิต')
         expect(loc('.saved-footer')).to_be_hidden()
         expect(loc('#vwr .viewer-mode')).to_be_visible()
-        expect(loc('#vwr .viewer-mode')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+        expect(loc('#vwr .vt')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
         expect(loc('#vwr .vt small')).to_have_count(0)
         for w,h in [(320,568),(812,402),(402,812)]:
             page.set_viewport_size(dict(width=w,height=h))
@@ -118,10 +122,14 @@ with sync_playwright() as pw:
             stage = loc('#vstage').bounding_box()
             caption = loc('#vwr .viewer-mode').bounding_box()
             assert caption['y'] + caption['height'] <= stage['y']
+            assert stage['height'] > 0
+            heading = loc('#hdr .saved-heading').bounding_box()
+            toolbar = loc('#vwr .vt').bounding_box()
+            assert heading['y'] + heading['height'] <= toolbar['y'] + 1
             expect(loc('#nv .ni:visible')).to_have_count(5)
             expect(loc('#vwr.on')).to_have_css('background-color', 'rgba(0, 0, 0, 0.15)')
             assert stage['y'] + stage['height'] <= loc('#nv .sb').bounding_box()['y']
-        if kind == 'birth':
+        if kind in ('birth','house'):
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
         else:
             loc('#vwr [data-act="view-flip"]').tap()
@@ -140,10 +148,12 @@ with sync_playwright() as pw:
     loc('#v0 [data-act="open-view"]').tap()
     expect(loc("#vwr.on")).to_have_css("background-color", "rgba(0, 0, 0, 0.15)")
     label = loc("#vwr.on .viewer-mode")
-    expect(label).to_have_text("โหมดสาธิต")
-    expect(loc("#vwr .hname")).to_have_text(loc("#hdr .hname").inner_text())
-    expect(loc("#vwr .avb img")).to_have_attribute("src", loc("#hdr .avb img").get_attribute("src"))
-    expect(loc("#vwr .badge")).to_have_text("ONLINE")
+    expect(label).to_have_text("DocPocket · โหมดสาธิต")
+    expect(loc("#hdr .hname")).to_be_visible()
+    expect(loc("#hdr .avb img")).to_be_visible()
+    expect(loc("#hdr .badge")).to_have_text("ONLINE")
+    expect(loc("#vwr .hi, #vwr .hname, #vwr .badge")).to_have_count(0)
+    expect(loc("#vwr .vt")).to_have_css("background-color", "rgba(0, 0, 0, 0)")
     expect(loc("#vwr")).not_to_contain_text("DocPocket DEMO")
     expect(loc("#nv .ni:visible")).to_have_count(5)
     for w,h in [(320,568),(812,402),(402,874)]:
@@ -151,8 +161,15 @@ with sync_playwright() as pw:
         page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
         stage = loc("#vstage").bounding_box()
         badge = label.bounding_box()
-        assert badge['x'] + badge['width'] <= loc('#vwr .zc').first.bounding_box()['x']
-        assert loc('#vwr .vt').bounding_box()['height'] <= stage['y'] + 1
+        back = loc('#vwr [data-act="view-close"]').bounding_box()
+        flip = loc('#vwr [data-act="view-flip"]').bounding_box()
+        profile = loc('#hdr .hi').bounding_box()
+        toolbar = loc('#vwr .vt').bounding_box()
+        assert profile['y'] + profile['height'] <= toolbar['y'] + 1
+        assert back['x'] + back['width'] <= badge['x']
+        assert badge['x'] + badge['width'] <= flip['x']
+        assert toolbar['y'] + toolbar['height'] <= stage['y'] + 1
+        assert stage['width'] > 0 and stage['height'] > 0
         assert badge["y"] + badge["height"] <= stage["y"]
         assert stage["y"] + stage["height"] <= loc("#nv .sb").bounding_box()["y"]
     loc("#vwr").tap(position=dict(x=40,y=800))
