@@ -29,9 +29,11 @@ with sync_playwright() as pw:
             expect(meta).to_have_attribute('content', '#ffffff')
             for selector in ['html', 'body', '#app', '#hdr']:
                 expect(page.locator(selector)).to_have_css('background-color', white)
+            expect(page.locator('#hdr')).to_have_css('border-bottom-width', '0px')
             box = page.locator('#hdr h1').bounding_box()
             assert box['y'] >= 62 and abs(box['x'] + box['width']/2 - width/2) < 1
             if tab == 1:
+                expect(page.locator('#v1 .sdh span')).to_have_text('แสดงรายการเอกสารทั้งหมด')
                 rows = page.locator('#v1 button.sri')
                 expect(rows).to_have_count(5)
                 expect(page.locator('#v1 div.sri')).to_have_count(3)
