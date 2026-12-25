@@ -1,15 +1,17 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-:root{--sat:env(safe-area-inset-top,0px);--hd:#303891;--pri:#303891;--blue:#2f54d9;--mint:#ecebfa;--amb:#2f54d9;--ambt:#fff;--bg:#e8eaf6;--sf:#fff;--sf2:#f4f5fb;--tx:#1b1d3a;--mt:#6a6e8e;--ln:#e5e7f2;--red:#c62828;--sh:0 20px 70px rgba(30,28,100,.3)}
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--hd:#303891;--pri:#303891;--blue:#2f54d9;--mint:#ecebfa;--amb:#2f54d9;--ambt:#fff;--bg:#e8eaf6;--sf:#fff;--sf2:#f4f5fb;--tx:#1b1d3a;--mt:#6a6e8e;--ln:#e5e7f2;--red:#c62828;--sh:0 20px 70px rgba(30,28,100,.3)}
 /* dark palette only when the user picks it in Settings (ธีม) — see DARK THEME block at the end */
-html,body{height:100%}
+html,body{height:100%;overflow:hidden}
+:root{--viewport-height:100%}
+@supports(height:100dvh){:root{--viewport-height:100dvh}}
 body{font-family:'Noto Sans Thai',Loma,Thonburi,system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;justify-content:center;align-items:center;overflow:hidden;line-height:1.45}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 a{color:var(--pri)}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--amb);outline-offset:2px}
-#app{position:relative;width:100%;max-width:430px;height:100%;height:100dvh;background:var(--sf);overflow:hidden;overflow:clip}
-@media(min-width:520px) and (min-height:640px){#app{height:min(900px,calc(100dvh - 32px));border-radius:36px;box-shadow:var(--sh)}}
+#app{position:relative;width:100%;max-width:430px;height:100%;height:var(--viewport-height);background:var(--sf);overflow:hidden;overflow:clip}
+@media(min-width:520px) and (min-height:640px){#app{height:min(900px,calc(var(--viewport-height) - 32px));border-radius:36px;box-shadow:var(--sh)}}
 #app:not(.rdy) .view,#app:not(.rdy) #nv{display:none}
 .view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .22s,transform .22s,visibility .22s;overscroll-behavior:contain}
 .view.on{opacity:1;visibility:visible;transform:none}
@@ -291,7 +293,7 @@ input:focus,select:focus,textarea:focus{border-color:#303891;box-shadow:0 0 0 3p
 .th{background:#f4f6fa}
 .nb{background:#f4f6fa}
 /* nav */
-#nv{position:relative;flex:none;display:flex;align-items:flex-end;padding:8px 0 max(14px,calc(env(safe-area-inset-bottom,0px) - 14px));height:auto;background:#fff;border-top:1px solid #dcdce0;box-shadow:none;z-index:10}
+#nv{position:relative;flex:none;display:flex;align-items:flex-end;padding:8px var(--sar) max(14px,var(--sab)) var(--sal);height:auto;background:#fff;border-top:1px solid #dcdce0;box-shadow:none;z-index:10}
 .ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;color:#5e5e5e;padding:0}
 .ni svg{width:30px;height:30px;stroke-width:2.7}
 .ni b{font-weight:500}.ni b::after{content:"";display:block;height:3px;margin-top:4px;border-radius:3px;background:transparent}
@@ -608,10 +610,18 @@ html[data-theme=dark] input[type=date]{background:#0f1131;border-color:#2f3570;c
 /* redraws while the sheet is already showing (wrong code, wait timer) must not replay the slide-up */
 .lock.still .pwb{animation:none}
 
-/* phones / installed app: pin the app to the whole screen so the bottom menu sits on the screen edge (100dvh can come out shorter than the screen in an iPhone home-screen app, leaving an empty strip under the menu) */
-@media not all and (min-width:520px) and (min-height:640px){
-  html,body{height:100%;min-height:100%;background:#fff}
-  #app{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;height:auto;min-height:-webkit-fill-available}
+/* Phones use the actual visible viewport. Keep the desktop presentation unchanged. */
+@media (max-width:519px), (pointer:coarse) and (max-height:639px){
+  body{height:var(--viewport-height);min-height:0;align-items:flex-start;background:var(--sf)}
+  #app{width:100%;max-width:none;height:100%;min-height:0;border-radius:0;box-shadow:none}
+  #hdr{padding-left:max(18px,var(--sal));padding-right:max(18px,var(--sar))}
+  .view{padding-left:max(16px,var(--sal));padding-right:max(16px,var(--sar))}
+  #nv .ni{min-width:0}
+  #nv .sb{width:clamp(52px,16vw,68px);height:clamp(52px,16vw,68px)}
+}
+@media (max-width:374px){
+  #hdr{padding-left:max(12px,var(--sal));padding-right:max(12px,var(--sar))}
+  #nv .ni{font-size:11px}
 }
 
 /* no browser zoom (pinch / double-tap); scrolling and swipes still work. The viewer sets its own touch-action. */
@@ -626,10 +636,8 @@ html,body{touch-action:pan-x pan-y}
 #dbgp{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .dbgt{display:grid;gap:6px;margin:8px 0 12px;font-size:13px}.dbgt div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e5e7f2;padding-bottom:5px}.dbgt span{color:#5b6b82}.dbgt b{font-weight:600;text-align:right}
 
-/* iPhone home-screen app gap: stretch the app down by the measured missing strip (--vgap, set in main.js) and do not clip the page to the short viewport */
+/* Read-only diagnostic for the browser's viewport unit. */
 #dbgv{position:fixed;left:0;top:0;width:0;height:100vh;visibility:hidden;pointer-events:none}
-html.vgap,html.vgap body{overflow:visible;min-height:calc(100% + var(--vgap))}
-html.vgap #app{bottom:calc(-1 * var(--vgap))}
 
 /* ===== Documents: plain reference-style list (no click) ===== */
 .dref{margin:6px 0 4px}.dref h4{font-size:18px;font-weight:600;color:var(--ink);margin:14px 2px 2px}.dref>p{font-size:14px;color:var(--muted);margin:0 2px 8px}
