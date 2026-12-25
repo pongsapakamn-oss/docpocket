@@ -670,3 +670,33 @@ html[data-theme=dark] .hl>.hr{background:#171a45;border-color:#2a2f6b}html[data-
 
 /* public build: the full view appears instantly (the class is removed right after, so closing still fades) */
 #vwr.vnow{transition:none}
+
+/* Tap transition. Leave the card reachable for the second tap. */
+#tap-loader:not([hidden]){
+  position:fixed;inset:0;z-index:90;display:grid;place-items:center;
+  pointer-events:none;background:rgba(12,19,53,.19);
+  animation:wave-appear 85ms ease-out;
+}
+.wave-orb{
+  position:relative;width:clamp(88px,29vmin,120px);aspect-ratio:1;
+  filter:drop-shadow(0 2px 5px rgba(23,42,101,.14));
+}
+.wave-orb::before{
+  content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 218deg,#ffffff59 0 72%,#ffffff96 87%,white 97% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 91%,black 93%);
+  mask:radial-gradient(closest-side,transparent 91%,black 93%);
+  animation:wave-spin .72s linear infinite;
+}
+.wave-water{position:absolute;inset:7%;border-radius:50%;overflow:hidden;isolation:isolate}
+.wave-water svg{
+  position:absolute;inset:0 auto auto 0;width:200%;height:100%;max-width:none;
+  animation:wave-drift 1.44s linear infinite;
+}
+.wave-water svg+svg{animation-duration:.96s;animation-direction:reverse}
+@keyframes wave-appear{from{opacity:0}to{opacity:1}}
+@keyframes wave-spin{to{transform:rotate(1turn)}}
+@keyframes wave-drift{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){
+  #tap-loader:not([hidden]),.wave-orb::before,.wave-water svg{animation:none}
+}

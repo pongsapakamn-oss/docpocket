@@ -330,6 +330,7 @@ function R4(){
    ${demoOnly?'':`<div class="cd"><h4>เกี่ยวกับ DocPocket</h4><div class="brand sm">${LOGO(44)}<div><b>DocPocket</b><p>กระเป๋าเอกสารส่วนตัว · เวอร์ชัน 1.0</p></div></div><p class="nt tl">${ABOUT}</p>${isMock?'<div class="mockb">โหมดทดสอบ (DEMO): ใช้บัญชีและเอกสารสมมติ ข้อมูลอยู่ในแท็บนี้และหายเมื่อรีเฟรช ไม่มีเซิร์ฟเวอร์จริง อย่าอัปโหลดเอกสารจริง</div>':''}</div>`}</div><div class="dfoot">${foot()}</div>`)}
 const R=[R0,R1,R2,R3,R4];
 function go(i){
+  cancelTap();
   if(S.tab===4&&i!==4){keepDraft();S.setOpen=false}
   if(S.tab===2&&i!==2)stopCam();
   S.tab=i;closeSheet();closeViewNow();closeEd();closeDet();closeProf();closeAp();renderHdr();
@@ -555,7 +556,7 @@ const CODE_LEN=8,DEMO_CODE='00000000'; // new codes have 8 digits; a code saved 
 const waitLeft=()=>Math.max(0,Math.ceil(((ls(LF(),{}).until||0)-Date.now())/1000));
 function failed(){const f=ls(LF(),{n:0,until:0});f.n=(f.n||0)+1;if(f.n%5===0)f.until=Date.now()+Math.min(900,30*2**(f.n/5-1))*1000;sv(LF(),f);return f}
 let L=null,lt;
-function lockShow(mode,o={}){L={mode,n:mode==='set'?CODE_LEN:((ls(LK(),null)||{}).n||6),buf:'',first:'',msg:'',cancel:!!o.cancel,done:o.done||(()=>{}),busy:false,forgot:false};$('#lock').classList.add('on');lockDraw()}
+function lockShow(mode,o={}){cancelTap();L={mode,n:mode==='set'?CODE_LEN:((ls(LK(),null)||{}).n||6),buf:'',first:'',msg:'',cancel:!!o.cancel,done:o.done||(()=>{}),busy:false,forgot:false};$('#lock').classList.add('on');lockDraw()}
 function lockHide(){clearInterval(lt);L=null;const e=$('#lock');e.classList.remove('on','dim','still');delete e.dataset.sig;e.innerHTML=''}
 function lockDraw(){
   const T={unlock:'ระบุรหัสผ่าน',verify:'ระบุรหัสผ่าน',set:L.first?'ยืนยันรหัสอีกครั้ง':`ตั้งรหัสล็อก ${L.n} หลัก`}[L.mode];
@@ -669,11 +670,7 @@ function demoMenu(){sheet(`<h3>โหมด DEMO</h3><p>ใช้สำหรั
 
 /* ===================== actions (event delegation; no inline handlers) ===================== */
 const A={
-  goto:d=>go(+d.arg),flip(d,t){if(Date.now()-(S.swiped||0)<400)return;
-    if(demoOnly&&t&&t.classList&&t.classList.contains('card3d')){ // double-tap the card = open full view, without flipping; a single tap flips after a short wait
-      if(S.tapTm){clearTimeout(S.tapTm);S.tapTm=0;A['open-view']();return}
-      S.tapTm=setTimeout(()=>{S.tapTm=0;S.flip=!S.flip;$('.card3d')?.classList.toggle('f',S.flip)},280);return}
-    S.flip=!S.flip;$('.card3d')?.classList.toggle('f',S.flip)},
+  goto:d=>go(+d.arg),flip(){S.flip=!S.flip;$('.card3d')?.classList.toggle('f',S.flip)},
   'doc-prev'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i-1+S.docs.length)%S.docs.length].id;S.flip=false;R0()},
   'doc-next'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i+1)%S.docs.length].id;S.flip=false;R0()},
   'open-view'(){S.rv=true;const d=curDoc();d?openView(d.id,S.flip?'back':'front'):toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ')},
@@ -904,15 +901,54 @@ async function afterAuth(fresh){
    One extra history entry is kept as a sentinel; at Home with nothing open, Back leaves the app as usual. */
 function initBack(){if(S.hs)return;S.hs=1;try{history.replaceState({dp:0},'');history.pushState({dp:1},'')}catch(e){}}
 function backNav(){
+  if(pendingTap){cancelTap();return true}
   if(L){if(L.forgot){L.forgot=false;lockDraw()}else if(L.cancel)lockHide();return true}
   if(ED){closeEd();return true}if(S.ap){closeAp();return true}if(S.pi){closeProf();return true}if(S.det){closeDet();return true}if(S.view){closeView();return true}
   if($('#sh.on')){closeSheet();return true}if(S.tab!==0){go(0);return true}return false}
+// Animate user taps only. Initial rendering, automatic redirects and camera controls stay immediate.
+const tapActions=new Set(['goto','scan-to','reveal','flip','open-view','prof-open','view-flip','doc-open','view']);
+const TAP_MS=560, DOUBLE_TAP_MS=280;
+let pendingTap=null;
+function cancelTap(){
+  if(!pendingTap)return;
+  clearTimeout(pendingTap.timer);
+  pendingTap=null;
+  $('#tap-loader').hidden=true;
+}
+function afterWave(run,card=null){
+  const now=performance.now();
+  // One animation covers both taps. Change the pending flip to an enlargement.
+  if(card && pendingTap?.card===card && now-pendingTap.start<DOUBLE_TAP_MS){
+    pendingTap.card=null;
+    pendingTap.run=A['open-view'];
+    return;
+  }
+  if(pendingTap)clearTimeout(pendingTap.timer);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#tap-loader').hidden=false;
+  const tap=pendingTap={run,card,start:now};
+  tap.timer=setTimeout(()=>{
+    cancelTap();
+    tap.run();
+  },reduced?(card?DOUBLE_TAP_MS:100):TAP_MS);
+}
+function dispatchTap(e){
+  const t=e.target.closest('[data-act]');
+  if(!t||t.tagName==='A')return;
+  const action=t.dataset.act,f=A[action];
+  if(!f)return;
+  const run=()=>f(t.dataset,t,e);
+  if(!tapActions.has(action)){cancelTap();return run()}
+  if(action==='flip' && Date.now()-(S.swiped||0)<400)return;
+  const card=demoOnly && t.classList.contains('card3d') ? t : null;
+  afterWave(run,card);
+}
 /* ===================== boot ===================== */
 function boot(){
   const NV=[['home','หน้าหลัก'],['doc','เอกสาร'],['scan','สแกน'],['hist','ประวัติ'],['set','ตั้งค่า']];
   $('#fab').innerHTML=ic('chat',26);
   $('#nv').innerHTML=NV.map((n,i)=>`<button class="ni${i===2?' sc':''}${i===0?' on':''}" data-act="goto" data-arg="${i}">${i===2?`<span class="sb">${ic('nscan',30)}</span>`:ic(i===0?'nhome':n[0],26)}<b>${n[1]}</b></button>`).join('');
-  document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(f){if(t.tagName==='A')return;f(t.dataset,t,e)}});
+  document.addEventListener('click',dispatchTap);
   applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(S.theme==='system')applyTheme()});
   document.addEventListener('change',e=>{const t=e.target.closest('[data-chg]');if(t)C[t.dataset.chg]?.(t,e)});
   document.addEventListener('input',e=>{const t=e.target.closest('[data-inp]');if(t)I[t.dataset.inp]?.(t,e)});
@@ -928,12 +964,12 @@ function boot(){
   ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{S.act=Date.now()},{passive:true,capture:true}));S.act=Date.now();
   setInterval(()=>{if(S.hidePv&&S.rv&&!S.view&&(Date.now()-S.act)/1000>=Math.max(30,S.lockAfter)){S.rv=false;closeProf();if(S.tab===0)R0()}},5000);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){S.hideAt=Date.now();if(S.hidePv&&S.rv){S.rv=false;closeProf();if(S.tab===0&&!S.view)R0()}if(hasLock())$('#app').classList.add('priv');if(S.tab===2&&S.scan.cam){stopCam();R2()}}
+    if(document.hidden){cancelTap();S.hideAt=Date.now();if(S.hidePv&&S.rv){S.rv=false;closeProf();if(S.tab===0&&!S.view)R0()}if(hasLock())$('#app').classList.add('priv');if(S.tab===2&&S.scan.cam){stopCam();R2()}}
     else{$('#app').classList.remove('priv');if(!demoOnly&&hasLock()&&S.hideAt&&(Date.now()-S.hideAt)/1000>=S.lockAfter)lockNow()}});
   addEventListener('popstate',()=>{if(S.leaving||!S.hs)return;if(backNav()){try{history.pushState({dp:1},'')}catch(e){}}else{S.leaving=true;history.back()}});
   $('#lock').addEventListener('click',e=>{if(e.target.id==='lock'&&L&&L.cancel&&!L.forgot)lockHide()}); // tap the dimmed area to cancel
   $('#bd').addEventListener('click',closeSheet);
-  $('#vwr').addEventListener('click',e=>{const v=S.view;if(v&&!v.moved&&e.target.closest('#vbox')&&!e.target.closest('button'))A['view-flip']()});
+  $('#vwr').addEventListener('click',e=>{const v=S.view;if(v&&!v.moved&&e.target.closest('#vbox')&&!e.target.closest('button'))afterWave(A['view-flip'])});
   ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>$('#vwr').addEventListener(t,vPtr));
   $('#vwr').addEventListener('wheel',e=>{if(S.view&&e.target.closest('#vbox')){e.preventDefault();vZoom(S.view.z*Math.exp(-e.deltaY*.002))}},{passive:false});
   addEventListener('resize',fitV);
