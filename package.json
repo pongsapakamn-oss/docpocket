@@ -11,7 +11,7 @@
   "build:mock": "node tools/build-mock.mjs",
   "preview": "vite preview",
   "build:spy": "node tools/build-spy.mjs",
-  "test": "node --test tests/demo-invite.test.js"
+  "test": "node --test tests/demo-invite.test.js tests/dashboard.test.js"
  },
  "dependencies": {
   "@fontsource/prompt": "^5.1.0",
