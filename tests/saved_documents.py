@@ -103,6 +103,7 @@ with sync_playwright() as pw:
         expect(loc('#vwr>.saved-notice')).to_have_text('DocPocket DEMO')
         expect(loc('.saved-footer')).to_be_hidden()
         expect(loc('#vwr>.saved-notice')).to_be_visible()
+        expect(loc('#vwr>.saved-notice')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
         expect(loc('#vwr .vt small')).to_have_count(0)
         for w,h in [(320,568),(812,402),(402,812)]:
             page.set_viewport_size(dict(width=w,height=h))
@@ -125,4 +126,12 @@ with sync_playwright() as pw:
     tab(0)
     loc('#v0 .rvl').tap()
     loc('#lock.on .pad').wait_for()
+    for _ in range(8):
+        loc('#lock .pad [data-k="0"]').tap()
+    loc('#v0 [data-act="open-view"]').tap()
+    expect(loc("#vwr.on>.saved-notice")).to_have_css("background-color", "rgba(0, 0, 0, 0)")
+    expect(loc("#nv .sc")).to_be_hidden()
+    loc('#vwr [data-act="view-close"]').tap()
+    expect(loc("#nv .sc")).to_be_visible()
+    print("PASS Home viewer")
     browser.close()
