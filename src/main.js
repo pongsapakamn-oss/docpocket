@@ -222,7 +222,7 @@ function demoDocRow([icon,color,title,description,missing]){
     ? `<button type="button" class="sri" aria-haspopup="dialog" data-act="demo-missing" data-arg="${missing}">${label}</button>`
     : `<div class="sri">${label}</div>`
 }
-const staticDocs=()=>`<div class="pn sdoc"><div class="sdh"><b>รวมเอกสารที่เกี่ยวข้อง</b><span>ข้อมูลสาธิต · เฉพาะในเครื่องนี้</span></div>
+const staticDocs=()=>`<div class="pn sdoc"><div class="sdh"><b>รวมเอกสารที่เกี่ยวข้อง</b><span>แสดงรายการเอกสารทั้งหมด</span></div>
   ${SDOC.map(g=>`<div class="sgc">${g.map(demoDocRow).join('')}</div>`).join('')}
   <dialog id="demo-missing" aria-labelledby="missing-title" aria-describedby="missing-body missing-code">
     <h2 id="missing-title">ไม่พบข้อมูลในระบบ</h2>
