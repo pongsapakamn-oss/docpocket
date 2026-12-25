@@ -238,10 +238,5 @@ Test both a small iPhone and an iPhone 16 Pro / Pro Max on actual iOS.
 
 ### Demo announcement defaults
 
-The public demo uses six archived reference examples in
-`src/demo-announcements.js`, adapted from the supplied announcement photos.
-The dates refer to historical source material. The demo uses independent icons
-and labels these items as archival examples throughout the announcement UI.
-They are not current government notices or features of DocPocket.
-Saved custom announcement lists continue to take precedence over defaults.
-The separate account-based app retains its previous defaults.
+The public demo uses the original six fictional DocPocket notices (PR #6).
+Existing installations that saved the built-in PR #7 reference entries display the corresponding original defaults again. The change applies only to those known sample IDs, not separately created entries, banners, or documents. The original non-affiliation footer and DEMO labels in the full list and details remain. No invitation, admin, or database changes are needed.
