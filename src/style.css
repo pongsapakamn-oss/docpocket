@@ -777,3 +777,4 @@ html.saved-detail #hdr h1{color:white}
 .birth-scan [data-act="scan-fit"],.birth-scan [data-act="scan-adjust"],.birth-scan .gd{display:none}
 .birth-scan .vf{aspect-ratio:297/210}
 .birth-scan .vf video{object-fit:contain}
+.home-notice{margin:8px 0 0;color:#fff;text-align:center;font-size:12px;line-height:1.4}
