@@ -146,6 +146,15 @@ async function loadMfa(){try{const {data}=await sb.auth.mfa.listFactors();S.mfa=
 function expiring(){if(!S.expDays)return[];const t=new Date();t.setHours(0,0,0,0);
   return S.docs.filter(d=>d.expires_on).map(d=>({d,n:Math.round((new Date(d.expires_on+'T00:00:00')-t)/864e5)})).filter(x=>x.n<=S.expDays).sort((a,b)=>a.n-b.n)}
 function renderHdr(){
+  if(demoOnly){
+    const title={1:'เอกสาร',3:'ประวัติการทำรายการ'}[S.tab];
+    document.documentElement.classList.toggle('demo-section',!!title);
+    applyTheme();
+    if(title){
+      $('#hdr').innerHTML=`<h1>${title}</h1>`;
+      return
+    }
+  }
   const unread=S.badge?ANNS().filter(a=>!S.seen.includes(a.id)).length+expiring().filter(x=>!S.expSeen.includes(x.d.id+x.d.expires_on)).length:0;
   $('#hdr').innerHTML=`<div class="hi"><button class="avb" data-act="goto" data-arg="4" aria-label="โปรไฟล์ของฉัน"><img src="${avSrc()}" alt=""></button>
    <div class="hmid"><div class="hrow"><span>สวัสดี</span><span class="badge">ONLINE</span></div><div class="hname">คุณ ${esc(dname())}</div></div>
@@ -204,11 +213,24 @@ function dfilter(){const q=(S.q||'').trim().toLowerCase(),c=S.cat&&S.cat!=='ท�
 const DREF=[[['dperson','บัตรประจำตัวประชาชน','บัตรประจำตัวประชาชน','b']],[['dhome','ทะเบียนบ้าน','ข้อมูลทะเบียนบ้าน','g'],['dbaby','สูติบัตร','ข้อมูลการเกิด สถานที่เกิด บิดา มารดา','g']],[['dheart','ทะเบียนสมรส','ทะเบียนการสมรส','r'],['dbroken','ทะเบียนหย่า','ทะเบียนการหย่า','r']],[['dwheel','บัตรประจำตัวคนพิการ','บัตรประจำตัวคนพิการ','g']],[['dpermit','ใบอนุญาตอาวุธปืน แบบ ป.4','รายการใบอนุญาตให้มีและใช้อาวุธปืน (แบบ ป.4)','b'],['dpermit','ใบอนุญาตอาวุธปืน แบบ ป.3','รายการใบอนุญาตให้ซื้ออาวุธปืน (แบบ ป.3)','b']]];
 // plain, non-interactive list (labels only: no click, no link, no function)
 const drefHtml=()=>`<div class="dref"><h4>รวมเอกสารที่เกี่ยวข้อง</h4><p>แสดงรายการเอกสารทั้งหมด</p>${DREF.map(g=>`<div class="dgc">${g.map(r=>`<div class="dgr"><span class="dgi ${r[3]}">${ic(r[0],24)}</span><span class="dgt"><b>${r[1]}</b><small>${r[2]}</small></span></div>`).join('')}</div>`).join('')}</div>`;
-// public DEMO build (VITE_DEMO_ONLY=1): เอกสาร and ประวัติ are plain, non-clickable lists in the reference style. Real accounts keep the full library and history.
-const SDOC=[[['si_person','c-nv','บัตรประจำตัวประชาชน','บัตรประจำตัวประชาชน']],[['si_house','c-gr','ทะเบียนบ้าน','ข้อมูลทะเบียนบ้าน'],['si_baby','c-gr','สูติบัตร','ข้อมูลการเกิด สถานที่เกิด บิดา มารดา']],[['si_heart','c-rd','ทะเบียนสมรส','ทะเบียนการสมรส'],['si_broken','c-rd','ทะเบียนหย่า','ทะเบียนการหย่า']],[['si_wheel','c-gr','บัตรประจำตัวคนพิการ','บัตรประจำตัวคนพิการ']],[['si_gun','c-nv','ใบอนุญาตอาวุธปืน แบบ ป.4','รายการใบอนุญาตให้มีและใช้อาวุธปืน (แบบ ป.4)'],['si_gun','c-nv','ใบอนุญาตอาวุธปืน แบบ ป.3','รายการใบอนุญาตให้ซื้ออาวุธปืน (แบบ ป.3)']]];
+// Demo only. The optional fifth field identifies rows with a local empty state.
+const SDOC=[[['si_person','c-nv','บัตรประจำตัวประชาชน','บัตรประจำตัวประชาชน']],[['si_house','c-gr','ทะเบียนบ้าน','ข้อมูลทะเบียนบ้าน'],['si_baby','c-gr','สูติบัตร','ข้อมูลการเกิด สถานที่เกิด บิดา มารดา']],[['si_heart','c-rd','ทะเบียนสมรส','ทะเบียนการสมรส','เอกสารการสมรส'],['si_broken','c-rd','ทะเบียนหย่า','ทะเบียนการหย่า','เอกสารการหย่า']],[['si_wheel','c-gr','บัตรประจำตัวคนพิการ','บัตรประจำตัวคนพิการ','บัตรประจำตัวคนพิการ']],[['si_gun','c-nv','ใบอนุญาตอาวุธปืน แบบ ป.4','รายการใบอนุญาตให้มีและใช้อาวุธปืน (แบบ ป.4)','ใบอนุญาตอาวุธปืน แบบ ป.4'],['si_gun','c-nv','ใบอนุญาตอาวุธปืน แบบ ป.3','รายการใบอนุญาตให้ซื้ออาวุธปืน (แบบ ป.3)','ใบอนุญาตอาวุธปืน แบบ ป.3']]];
 const SHIS=[['5 กรกฎาคม พ.ศ. 2569','ระบบตัวอย่างบริการบัญชี มีการร้องขอให้ท่านยืนยันตัวตน'],['13 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน'],['9 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน'],['7 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน']];
-const staticDocs=()=>`<div class="pn sdoc"><h3 class="mh"><span>เอกสาร</span></h3><div class="sdh"><b>รวมเอกสารที่เกี่ยวข้อง</b><span>แสดงรายการเอกสารทั้งหมด</span></div>${SDOC.map(g=>`<div class="sgc">${g.map(r=>`<div class="sri"><span class="ssi ${r[1]}">${ic(r[0],24)}</span><div><b>${r[2]}</b><small>${r[3]}</small></div></div>`).join('')}</div>`).join('')}</div>`;
-const staticHist=()=>`<div class="pn sdoc"><h3 class="mh"><span>ประวัติการทำรายการ</span></h3>${SHIS.map(h=>`<h4 class="shd2">${h[0]}</h4><div class="shc"><div class="shr"><span class="sho">${ic('image',22)}</span><b>ยืนยันตัวตน</b><em>ยินยอม</em></div><p>${h[1]}</p></div>`).join('')}</div>`;
+function demoDocRow([icon,color,title,description,missing]){
+  const label=`<span class="ssi ${color}">${ic(icon,24)}</span><span><b>${title}</b><small>${description}</small></span>`;
+  return missing
+    ? `<button type="button" class="sri" aria-haspopup="dialog" data-act="demo-missing" data-arg="${missing}">${label}</button>`
+    : `<div class="sri">${label}</div>`
+}
+const staticDocs=()=>`<div class="pn sdoc"><div class="sdh"><b>รวมเอกสารที่เกี่ยวข้อง</b><span>ข้อมูลสาธิต · เฉพาะในเครื่องนี้</span></div>
+  ${SDOC.map(g=>`<div class="sgc">${g.map(demoDocRow).join('')}</div>`).join('')}
+  <dialog id="demo-missing" aria-labelledby="missing-title" aria-describedby="missing-body missing-code">
+    <h2 id="missing-title">ไม่พบข้อมูลในระบบ</h2>
+    <p id="missing-body"></p>
+    <small id="missing-code">TC-067 · ข้อมูลสาธิต</small>
+    <form method="dialog"><button type="submit">ตกลง</button></form>
+  </dialog></div>`;
+const staticHist=()=>`<div class="pn sdoc">${SHIS.map(h=>`<h4 class="shd2">${h[0]}</h4><div class="shc"><div class="shr"><span class="sho">${ic('image',22)}</span><b>ยืนยันตัวตน</b><em>ยินยอม</em></div><p>${h[1]}</p></div>`).join('')}</div>`;
 function R1(){
   if(demoOnly)return mount(1,staticDocs());
   const n=S.docs.length,full=n>=LIM,inf=S.docs.map(d=>({d,i:dinfo(d)})),cnt=k=>inf.filter(x=>x.i.k.includes(k)).length;
@@ -332,6 +354,7 @@ function R4(){
    ${demoOnly?'':`<div class="cd"><h4>เกี่ยวกับ DocPocket</h4><div class="brand sm">${LOGO(44)}<div><b>DocPocket</b><p>กระเป๋าเอกสารส่วนตัว · เวอร์ชัน 1.0</p></div></div><p class="nt tl">${ABOUT}</p>${isMock?'<div class="mockb">โหมดทดสอบ (DEMO): ใช้บัญชีและเอกสารสมมติ ข้อมูลอยู่ในแท็บนี้และหายเมื่อรีเฟรช ไม่มีเซิร์ฟเวอร์จริง อย่าอัปโหลดเอกสารจริง</div>':''}</div>`}</div><div class="dfoot">${foot()}</div>`)}
 const R=[R0,R1,R2,R3,R4];
 function go(i){
+  $('#demo-missing[open]')?.close();
   cancelTap();
   if(S.tab===4&&i!==4){keepDraft();S.setOpen=false}
   if(S.tab===2&&i!==2)stopCam();
@@ -672,6 +695,11 @@ function demoMenu(){sheet(`<h3>โหมด DEMO</h3><p>ใช้สำหรั
 
 /* ===================== actions (event delegation; no inline handlers) ===================== */
 const A={
+  'demo-missing'({arg}){
+    if(!demoOnly||S.tab!==1)return;
+    $('#missing-body').textContent=`ไม่พบข้อมูล${arg}ในระบบ`;
+    $('#demo-missing').showModal()
+  },
   goto:d=>go(+d.arg),flip(){S.flip=!S.flip;$('.card3d')?.classList.toggle('f',S.flip)},
   'doc-prev'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i-1+S.docs.length)%S.docs.length].id;S.flip=false;R0()},
   'doc-next'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i+1)%S.docs.length].id;S.flip=false;R0()},
@@ -800,7 +828,7 @@ const C={
   'lock-after':el=>{S.lockAfter=+el.value;sv('dp_lockafter',S.lockAfter)},
   'wm-pos':el=>{S.wm.pos=el.value;sv('dp_wm',S.wm);$$('[data-wm]').forEach(e=>applyWM(e,WMV()))}};
 function applyTheme(){const t=S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;document.documentElement.dataset.theme=t;
-  $('meta[name=theme-color]')?.setAttribute('content',t==='dark'?'#262c78':'#303891')}
+  $('meta[name=theme-color]')?.setAttribute('content',document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
 function bnRead(){const f=$('#bnf');if(!f)return null;const g=n=>f.elements[n]?.value??'',ln=v=>v.replace(/\r/g,'').split('\n').slice(0,2).join('\n').trim().slice(0,90);
   return{...S.bnEd.b,img:S.bnEd.rm?null:(S.bnEd.b.img||null),url:S.bnEd.rm?null:(S.bnEd.b.url||null),pu:S.bnEd.pu||null,tpl:BTPL[g('tpl')]?g('tpl'):'b1',t1:g('t1').trim().slice(0,40),t2:ln(g('t2')),t3:ln(g('t3')),go:BGO.some(x=>x[0]===+g('go'))?+g('go'):-1}}
 function bnPv(){const b=bnRead(),e=$('#bnpv');if(!b||!e)return;e.className='bn '+bnCls(b);e.innerHTML=bnInner(b);hydrate(e);const w=$('#b3w');if(w)w.hidden=b.tpl!=='b2'}
@@ -901,6 +929,8 @@ async function afterAuth(fresh){
    One extra history entry is kept as a sentinel; at Home with nothing open, Back leaves the app as usual. */
 function initBack(){if(S.hs)return;S.hs=1;try{history.replaceState({dp:0},'');history.pushState({dp:1},'')}catch(e){}}
 function backNav(){
+  const dialog=$('#demo-missing[open]');
+  if(dialog){dialog.close();return true}
   if(pendingTap){cancelTap();return true}
   if(L){if(L.forgot){L.forgot=false;lockDraw()}else if(L.cancel)lockHide();return true}
   if(ED){closeEd();return true}if(S.ap){closeAp();return true}if(S.pi){closeProf();return true}if(S.det){closeDet();return true}if(S.view){closeView();return true}
@@ -964,6 +994,7 @@ function boot(){
   document.addEventListener('submit',e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();runForm(f)});
   document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.type!=='submit'||b.dataset.act)return;const f=b.closest('[data-form]');if(!f)return;e.preventDefault();runForm(f)});
   document.addEventListener('keydown',e=>{
+    if($('#demo-missing[open]'))return;
     if(L&&!L.forgot){if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('del');else if(e.key==='Escape'&&L.cancel)lockHide();return}
     if(e.key==='Escape'){if(ED)closeEd();else if(S.ap)closeAp();else if(S.pi)closeProf();else if(S.det)closeDet();else if(S.view)closeView();else closeSheet()}});
   ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>$('#ed').addEventListener(t,edPtr));
