@@ -98,9 +98,13 @@ with sync_playwright() as pw:
             if kind != 'birth':
                 assert abs(img.bounding_box()['width'] - width) < 1
         if kind == 'house':
-            loc('.saved-frame').last.tap()
-            expect(loc('#vflip')).to_have_class('vflip f')
-            loc('#vwr [data-act="view-close"]').tap()
+            for index,side in enumerate(('front','back')):
+                loc('.saved-frame').nth(index).tap()
+                expect(loc('#vwr.on #vbox img')).to_have_attribute('data-vimg',side)
+                expect(loc('#vwr #vflip, #vwr .bk, #vwr [data-act="view-flip"]')).to_have_count(0)
+                loc('#vbox').tap()
+                expect(loc('#vwr.on #vbox img')).to_have_attribute('data-vimg',side)
+                loc('#vwr [data-act="view-close"]').tap()
         if kind == 'id':
             loc('.saved-frame').first.tap()
         else:
@@ -121,7 +125,9 @@ with sync_playwright() as pw:
             expect(loc('#nv .ni:visible')).to_have_count(5)
             expect(loc('#vwr.on')).to_have_css('background-color', 'rgba(0, 0, 0, 0.15)')
             assert stage['y'] + stage['height'] <= loc('#nv .sb').bounding_box()['y']
-        if kind == 'birth':
+        if kind == 'house':
+            expect(loc('#vbox img')).to_have_attribute('data-vimg','front')
+        if kind in ('birth','house'):
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
         else:
             loc('#vwr [data-act="view-flip"]').tap()
