@@ -19,8 +19,9 @@ export function startDemo(boot) {
       const { remainingMs } = await response.json();
       if (current !== version) return;
       const left = remainingMs - (performance.now() - before);
-      if (!(left > 0 && left <= 900000)) return stop();
-      timer = setTimeout(stop, Math.ceil(left) + 50);
+      if (!(left > 0 && left <= 365 * 24 * 60 * 60 * 1000)) return stop();
+      // Recheck periodically; a multi-month timeout exceeds the browser timer range.
+      timer = setTimeout(check, Math.min(Math.ceil(left) + 50, 15 * 60 * 1000));
       if (!started) {
         started = true;
         boot();
@@ -35,7 +36,7 @@ export function startDemo(boot) {
       document.documentElement.hidden = false;
     }
   }
-  function suspend() { ++version; hide() }
+  function suspend() { ++version; clearTimeout(timer); hide() }
   addEventListener('pagehide', suspend);
   addEventListener('pageshow', event => { if (event.persisted) check() });
   document.addEventListener('visibilitychange', () => document.hidden ? suspend() : check());

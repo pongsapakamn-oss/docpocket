@@ -1,5 +1,8 @@
 // Shared by Node functions and routing middleware. Use Web Crypto in both runtimes.
-const MINUTES = 15;
+// Long-lived visitor access. Invitation expiration and the admin session
+// remain independent. Browsers may clear cookies before this lifetime.
+export const ACCESS_SECONDS = 365 * 24 * 60 * 60;
+export const RENEW_BELOW_MS = 180 * 24 * 60 * 60 * 1000;
 const encoder = new TextEncoder();
 export const isDemo = () => process.env.VITE_DEMO_ONLY === '1';
 export const lockEnabled = () => isDemo() && process.env.SITE_LOCK === '1';
@@ -12,7 +15,7 @@ async function cookieKey() {
 }
 
 export async function accessCookie(host) {
-  const seconds = MINUTES * 60;
+  const seconds = ACCESS_SECONDS;
   const exp = String(Math.floor(Date.now() / 1000) + seconds);
   const session = exp + '.' + crypto.randomUUID();
   const signature = await crypto.subtle.sign('HMAC', await cookieKey(), encoder.encode(host + ':' + session));
