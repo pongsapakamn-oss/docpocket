@@ -17,6 +17,8 @@ with sync_playwright() as pw:
     page.goto(url)
     loc('#app.rdy').wait_for()
     loc('#v0 .card3d').wait_for()
+    home_color = loc('#hdr').evaluate('(el) => getComputedStyle(el).backgroundColor')
+    theme_color = loc('meta[name=theme-color]').get_attribute('content')
     width = loc('#v0 .card3d').bounding_box()['width']
 
     def tab(index):
@@ -64,7 +66,11 @@ with sync_playwright() as pw:
         loc(f'[data-act="saved-open"][data-arg="{kind}"]').tap()
         loc('.saved-page').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
-        expect(loc('#hdr')).to_have_css('background-color', 'rgb(32, 40, 88)')
+        for selector in ['html', '#hdr', '.saved-footer button']:
+            expect(loc(selector)).to_have_css('background-color', home_color)
+        expect(loc('meta[name=theme-color]')).to_have_attribute('content', theme_color)
+        expect(loc('#hdr')).to_have_text('เอกสาร')
+        expect(loc('.saved-caption')).to_have_count(count)
         expect(loc('#nv')).to_be_hidden()
         expect(loc('.saved-page button')).to_have_count(1)
         expect(loc('.saved-page button')).to_have_text('ดูภาพเต็ม')
@@ -87,6 +93,7 @@ with sync_playwright() as pw:
         loc('[data-act="saved-full"]').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
+        expect(loc('#vwr .saved-demo')).to_have_text('ภาพสาธิต')
         if kind == 'birth':
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
         else:

@@ -155,7 +155,7 @@ function renderHdr(){
     if(S.savedKind){
       $('#hdr').innerHTML=`<div class="saved-heading">
         <button data-act="saved-back" aria-label="กลับไปรายการเอกสาร">${ic('chev',24)}</button>
-        <h1>เอกสาร</h1><small>DocPocket<br>DEMO</small></div>`;
+        <h1>เอกสาร</h1></div>`;
       return
     }
     if(title){
@@ -246,7 +246,7 @@ function showSaved(kind){
   const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
   const panels=sides.map(key=>`<div class="saved-frame">
     <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
-    <div class="wmo" data-wm></div></div>`).join('');
+    <div class="wmo" data-wm></div><small class="saved-caption">ภาพสาธิต</small></div>`).join('');
   S.savedKind=kind;
   renderHdr();
   mount(1,`<div class="saved-page ${kind}">
@@ -317,7 +317,7 @@ function R2(){
    :sc.cam?`<div class="scr"><button class="rb" data-act="cam-flip" aria-label="สลับกล้องหน้า/หลัง">${ic('refresh',22)}</button><button class="shut" data-act="shoot" aria-label="ถ่ายภาพ">${ic('camera',28)}</button><button class="rb" data-act="pick-gallery" aria-label="เลือกจากคลังภาพ">${ic('image',22)}</button></div><button class="bt2" data-act="cam-off">ปิดกล้อง</button>`
    :`<button class="bt" data-act="cam-on">${ic('camera',18)} เปิดกล้อง</button><div class="row2"><button class="bt2" data-act="pick-gallery">เลือกจากคลังภาพ</button><button class="bt2" data-act="pick-native">ถ่ายด้วยกล้องเครื่อง</button></div>`;
   mount(2,`<div class="pn${kind==='birth'?' birth-scan':''}${sc.file?' hasfile':''}"><h3 class="mh"><span>สแกนเอกสาร</span></h3>
-   ${demoOnly?'<small>DocPocket DEMO · ใช้ภาพตัวอย่างเท่านั้น</small>':''}<div class="scsel"><label for="sd">เอกสาร</label><select id="sd" data-chg="scan-doc" ${sc.file?'disabled':''}><option value="new" ${!kind&&sc.doc==='new'?'selected':''}>+ เอกสารใหม่</option>${choices}${S.docs.filter(d=>!demoOnly||!d.demoKind).map(d=>`<option value="${d.id}" ${!kind&&sc.doc===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select>
+   ${demoOnly?'<small>ใช้ภาพตัวอย่างเท่านั้น</small>':''}<div class="scsel"><label for="sd">เอกสาร</label><select id="sd" data-chg="scan-doc" ${sc.file?'disabled':''}><option value="new" ${!kind&&sc.doc==='new'?'selected':''}>+ เอกสารใหม่</option>${choices}${S.docs.filter(d=>!demoOnly||!d.demoKind).map(d=>`<option value="${d.id}" ${!kind&&sc.doc===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select>
    ${!kind&&sc.doc==='new'?`<label for="st">ชื่อเอกสาร</label><input type="text" id="st" maxlength="60" placeholder="เช่น ใบขับขี่ของฉัน" value="${esc(sc.title)}" data-inp="scan-title" ${sc.file?'disabled':''}>`:''}
    ${kind==='birth'?'':`<div class="lb">เลือกด้านที่จะบันทึก</div><div class="seg">${Object.keys(labels).map(s=>`<button data-act="scan-side" data-side="${s}" class="${sc.side===s?'on':''}" ${sc.file?'disabled':''}>${labels[s]}</button>`).join('')}</div>`}</div>
    ${sc.file?`<p class="scsum">${ic('doc',16)}<span><b>${esc(type?.title||(sc.doc==='new'?(sc.title.trim()||'เอกสารใหม่'):(ex?.title||'')))}</b> · ${labels[sc.side]}</span></p>`:''}
@@ -436,7 +436,7 @@ function drawView(){
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
   if(demoOnly&&d.demoKind||S.savedKind){
-    $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">DocPocket DEMO</small>');
+    $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">ภาพสาธิต</small>');
     if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร')
   }
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
@@ -919,7 +919,7 @@ const C={
   'lock-after':el=>{S.lockAfter=+el.value;sv('dp_lockafter',S.lockAfter)},
   'wm-pos':el=>{S.wm.pos=el.value;sv('dp_wm',S.wm);$$('[data-wm]').forEach(e=>applyWM(e,WMV()))}};
 function applyTheme(){const t=S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;document.documentElement.dataset.theme=t;
-  $('meta[name=theme-color]')?.setAttribute('content',S.savedKind?'#202858':document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
+  $('meta[name=theme-color]')?.setAttribute('content',!S.savedKind&&document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
 function bnRead(){const f=$('#bnf');if(!f)return null;const g=n=>f.elements[n]?.value??'',ln=v=>v.replace(/\r/g,'').split('\n').slice(0,2).join('\n').trim().slice(0,90);
   return{...S.bnEd.b,img:S.bnEd.rm?null:(S.bnEd.b.img||null),url:S.bnEd.rm?null:(S.bnEd.b.url||null),pu:S.bnEd.pu||null,tpl:BTPL[g('tpl')]?g('tpl'):'b1',t1:g('t1').trim().slice(0,40),t2:ln(g('t2')),t3:ln(g('t3')),go:BGO.some(x=>x[0]===+g('go'))?+g('go'):-1}}
 function bnPv(){const b=bnRead(),e=$('#bnpv');if(!b||!e)return;e.className='bn '+bnCls(b);e.innerHTML=bnInner(b);hydrate(e);const w=$('#b3w');if(w)w.hidden=b.tpl!=='b2'}
