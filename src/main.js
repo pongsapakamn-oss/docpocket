@@ -181,8 +181,9 @@ function R0(){
       :`<div class="em">${ic('image',34)}<b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`;
     return `<div class="face${s==='back'?' bk':''}">${inner}</div>`};
   const card=`<div class="flipw${hid?' hid':''}"><div class="scene"><div class="card3d${S.flip?' f':''}" data-act="flip" role="button" aria-label="แตะเพื่อพลิกด้าน">${face('front')}${face('back')}</div></div>${hid?`<button class="rvl" data-act="reveal">${LOCK}<span>คลิกเพื่อแสดงบัตร</span></button>`:''}</div>`;
-  mount(0,`<div class="dfoot" role="note">DocPocket · ${demoOnly||S.demo||isMock?'ตัวอย่างเอกสาร':'เอกสารส่วนบุคคล'} · ไม่ใช่แอปของรัฐบาล</div>${card}
+  mount(0,`${card}
    <div class="qa"><button class="rb" data-act="prof-open" aria-label="ข้อมูลบัตร">${ic('user',15)}</button><button class="pill" data-act="open-view">${ic('exp',15)}ขยายรูปบัตร</button><button class="rb" data-act="flip" aria-label="พลิกด้าน">${ic('flip',15)}</button></div>
+   <div class="home-notice" role="note">DocPocket · ${demoOnly||S.demo||isMock?'ตัวอย่างเอกสาร':'เอกสารส่วนบุคคล'} · ไม่ใช่แอปของรัฐบาล</div>
    <div class="pn"><h3 class="mh"><span>เมนูบริการ</span><button data-act="sc-all">ทั้งหมด ›</button></h3>
     <div class="grid">${SC.map(s=>`<button class="tile${s.off?' off':''}" data-act="sc" data-k="${s.k}"><span class="ic">${TILE[s.ti]}</span>${s.t}</button>`).join('')}</div>
     <div class="cr" id="cr">${[BL[BL.length-1],...BL,BL[0]].map((b,i)=>`<button class="bn ${bnCls(b)}" data-act="${b.go>=0?'goto':'noop'}" data-arg="${+b.go}"${i===0||i===BL.length+1?' aria-hidden="true" tabindex="-1"':''}>${bnInner(b)}</button>`).join('')}</div>
