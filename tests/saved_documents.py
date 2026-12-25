@@ -107,16 +107,16 @@ with sync_playwright() as pw:
             loc('.saved-footer button').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
-        expect(loc('#vwr>.saved-notice')).to_have_text('DocPocket DEMO')
+        expect(loc('#vwr .viewer-mode')).to_have_text('โหมดสาธิต')
         expect(loc('.saved-footer')).to_be_hidden()
-        expect(loc('#vwr>.saved-notice')).to_be_visible()
-        expect(loc('#vwr>.saved-notice')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+        expect(loc('#vwr .viewer-mode')).to_be_visible()
+        expect(loc('#vwr .viewer-mode')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
         expect(loc('#vwr .vt small')).to_have_count(0)
         for w,h in [(320,568),(812,402),(402,812)]:
             page.set_viewport_size(dict(width=w,height=h))
             page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
             stage = loc('#vstage').bounding_box()
-            caption = loc('#vwr>.saved-notice').bounding_box()
+            caption = loc('#vwr .viewer-mode').bounding_box()
             assert caption['y'] + caption['height'] <= stage['y']
             expect(loc('#nv .ni:visible')).to_have_count(5)
             expect(loc('#vwr.on')).to_have_css('background-color', 'rgba(0, 0, 0, 0.15)')
@@ -139,14 +139,20 @@ with sync_playwright() as pw:
         loc('#lock .pad [data-k="0"]').tap()
     loc('#v0 [data-act="open-view"]').tap()
     expect(loc("#vwr.on")).to_have_css("background-color", "rgba(0, 0, 0, 0.15)")
-    label = loc("#vwr.on>.saved-notice")
-    expect(label).to_have_text("DocPocket DEMO")
+    label = loc("#vwr.on .viewer-mode")
+    expect(label).to_have_text("โหมดสาธิต")
+    expect(loc("#vwr .hname")).to_have_text(loc("#hdr .hname").inner_text())
+    expect(loc("#vwr .avb img")).to_have_attribute("src", loc("#hdr .avb img").get_attribute("src"))
+    expect(loc("#vwr .badge")).to_have_text("ONLINE")
+    expect(loc("#vwr")).not_to_contain_text("DocPocket DEMO")
     expect(loc("#nv .ni:visible")).to_have_count(5)
     for w,h in [(320,568),(812,402),(402,874)]:
         page.set_viewport_size(dict(width=w,height=h))
         page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
         stage = loc("#vstage").bounding_box()
         badge = label.bounding_box()
+        assert badge['x'] + badge['width'] <= loc('#vwr .zc').first.bounding_box()['x']
+        assert loc('#vwr .vt').bounding_box()['height'] <= stage['y'] + 1
         assert badge["y"] + badge["height"] <= stage["y"]
         assert stage["y"] + stage["height"] <= loc("#nv .sb").bounding_box()["y"]
     loc("#vwr").tap(position=dict(x=40,y=800))

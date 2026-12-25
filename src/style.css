@@ -751,10 +751,21 @@ html.saved-detail #hdr h1{color:white}
 .saved-footer .saved-notice{margin-bottom:8px}
 #app.v-open .saved-footer{visibility:hidden}
 /* The overlay intercepts touches while the existing tab bar stays in view. */
-#vwr:has(>.saved-notice){background:rgba(0,0,0,.15)}
-#vwr:has(>.saved-notice) .vstage{bottom:calc(118px + var(--sab))}
-#vwr:has(>.saved-notice) .vt{background:var(--app-header)}
-#vwr>.saved-notice{position:absolute;top:calc(27px + var(--sat));left:0;right:0;margin:auto;width:fit-content;color:white;font-weight:500;z-index:4;pointer-events:none}
+#vwr:has(.viewer-profile){background:rgba(0,0,0,.15)}
+#vwr:has(.viewer-profile) .vstage{bottom:calc(118px + var(--sab))}
+#vwr:has(.viewer-profile) .vt{background:var(--app-header)}
+#vwr .viewer-profile{flex:1;min-width:0}
+.viewer-profile .hrow{gap:6px;white-space:nowrap}
+.viewer-mode{color:white;font-size:12px;font-weight:600}
+#vwr:has(.viewer-profile) .vt{gap:8px;padding-bottom:8px}
+@media(max-width:374px){
+  #vwr:has(.viewer-profile) .vt{padding-inline:10px;gap:5px}
+  #vwr .viewer-profile{gap:6px}
+  .viewer-profile .avb{flex-basis:30px;width:30px;height:30px}
+  .viewer-profile .hrow{gap:4px;font-size:11px}
+  .viewer-profile .badge{padding-inline:3px}
+  .viewer-profile .hname{font-size:13px}
+}
 #app.v-open:has(#vwr>.saved-notice) #nv{pointer-events:none}
 .saved-detail #app.v-open #nv{display:flex;position:absolute;bottom:0;left:0;right:0}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
