@@ -30,7 +30,7 @@ const annIc=(a,cls='')=>a.pu?`<img class="nc-ic nc-pic ${cls}" src="${esc(a.pu)}
 const annCard=(a,home)=>`<button class="nc" data-act="ann" data-id="${esc(a.id)}">${annIc(a)}<span class="nc-bd"><span class="nc-hd"><b>${esc(a.t)}</b><span class="nc-dt">${annDate(a)}</span></span><p>${a.demo&&!home?'<i class="demo">DEMO</i>':''}${esc(a.s)}</p></span></button>`;
 const FOOT0='DocPocket · แอปจัดระเบียบเอกสารส่วนตัว · ไม่ใช่บริการของหน่วยงานรัฐ';
 // public DEMO build: one short non-affiliation line only (this app looks like a government app, so that line stays); other builds keep the full footer
-const foot=home=>demoOnly?'DocPocket · ไม่ใช่บริการของหน่วยงานรัฐ':FOOT0+((S.demo||isMock)&&!home?' · โหมด DEMO':'');
+const foot=home=>demoOnly?(home?'DocPocket · ไม่ใช่บริการของหน่วยงานรัฐ':''):FOOT0+((S.demo||isMock)&&!home?' · โหมด DEMO':'');
 const ART1=`<svg class="art" viewBox="0 0 150 72" aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e7f8"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3279"/><stop offset="1" stop-color="#1d2160"/></linearGradient></defs>
  <g transform="rotate(-9 82 20)"><rect x="40" y="2" width="84" height="52" rx="6" fill="#eef4fc" stroke="#c8d6ee"/><rect x="40" y="2" width="84" height="9" rx="4" fill="#5b66d6"/><rect x="48" y="18" width="40" height="3" rx="1.5" fill="#b9c6e4"/><rect x="48" y="25" width="30" height="3" rx="1.5" fill="#b9c6e4"/></g>
  <rect x="22" y="20" width="90" height="56" rx="6" fill="url(#ga)" stroke="#c4d3ec"/><rect x="22" y="20" width="90" height="10" rx="5" fill="#dfe8f7"/><rect x="28" y="23.5" width="34" height="3" rx="1.5" fill="#303891"/>
@@ -254,7 +254,7 @@ function showSaved(kind){
       <h2>เอกสาร${type.title}</h2><p>${type.subtitle}</p>
       ${panels||'<p class="saved-empty">ยังไม่มีภาพเอกสาร</p>'}
     </div>
-    <div class="saved-footer"><small class="saved-notice">${foot()}</small><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
+    <div class="saved-footer"><small class="saved-notice">DocPocket DEMO</small><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
   </div>`);
   $('#v1').scrollTop=0
 }
@@ -435,7 +435,7 @@ function drawView(){
   $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
-  if(demoOnly)$('#vwr').insertAdjacentHTML('beforeend',`<small class="saved-notice">${foot()}</small>`);
+  if(demoOnly)$('#vwr').insertAdjacentHTML('beforeend',`<small class="saved-notice">DocPocket DEMO</small>`);
   if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร');
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
