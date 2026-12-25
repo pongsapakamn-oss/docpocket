@@ -26,24 +26,32 @@ export function loginPage() {
 <button class="primary">เข้าสู่ระบบ</button></form>
 <div id="panel" hidden>
 <h1>จัดการลิงก์เชิญ</h1>
-<p>หนึ่งลิงก์ใช้เปิดสิทธิ์ได้ครั้งเดียว หลังเปิดสิทธิ์แล้วสามารถเข้าใช้งานต่อเนื่องบนเบราว์เซอร์หรือแอปที่บันทึกสิทธิ์ไว้ เวลาที่ตั้งด้านล่างคืออายุลิงก์ก่อนเปิดสิทธิ์</p>
+<p>หนึ่งลิงก์ต่อหนึ่งการติดตั้ง · เวลาไทย</p>
 <section class="card create">
-<h2>สร้างลิงก์ใหม่</h2>
-<form id="generate"><label for="minutes">เวลาที่ให้ผู้รับกดเข้าใช้งาน (นาที)</label>
-<div class="line"><input type="number" min="1" max="1440" value="15" id="minutes" required>
-<button class="primary">+ สร้างลิงก์</button></div></form>
+<form id="generate">
+<label>ชื่อผู้รับ / โน้ตส่วนตัว<input id="recipient" maxlength="80" placeholder="เช่น คุณพลอย (ไม่บังคับ)" autocomplete="off"></label>
+<label>อายุลิงก์ (นาที)<input type="number" min="1" max="1440" value="15" id="minutes" required></label>
+<button class="primary">+ สร้างลิงก์</button></form>
 <div id="result" hidden><label for="link">ลิงก์เชิญส่วนตัว</label>
 <div class="line"><input id="link" dir="ltr" readonly><button id="copy">คัดลอก</button></div>
 <p id="deadline"></p></div></section>
-<section class="card">
-<div class="line"><h2>รายการลิงก์</h2><button id="refresh">รีเฟรช</button></div>
-<select aria-label="กรองสถานะ" id="filter"><option value="all">ทั้งหมด</option><option value="active">รอใช้งาน</option><option value="used">ใช้แล้ว</option><option value="expired">หมดอายุหรือยกเลิก</option></select>
+<nav class="line"><div id="views">
+<button data-view="links" aria-pressed="true">ลิงก์เชิญ</button>
+<button data-view="devices" aria-pressed="false">การติดตั้ง</button>
+<button data-view="events" aria-pressed="false">ประวัติ</button>
+</div><button id="refresh">รีเฟรช</button></nav>
+<section class="card" id="links">
+<div class="line"><h2>รายการลิงก์ <small id="total"></small></h2>
+<select aria-label="กรองสถานะ" id="filter"><option value="all">ทั้งหมด</option><option value="active">รอใช้งาน</option><option value="used">ใช้แล้ว</option><option value="expired">หมดอายุหรือยกเลิก</option></select></div>
 <div id="rows"></div>
 <div id="pager" class="line" hidden><button id="prev">ก่อนหน้า</button><span id="position"></span><button id="next">ถัดไป</button></div>
 </section>
-<section class="card"><h2>สิทธิ์การติดตั้ง</h2>
-<button id="activity">ดูสิทธิ์และประวัติการเข้าถึง</button>
-<div id="devices"></div><div id="events"></div></section></div>
+<section class="card" id="devices" hidden></section>
+<section class="card" id="events" hidden></section></div>
+<dialog id="editor"><form id="edit"><h2>แก้ไขชื่อผู้รับ</h2>
+<label for="note">ชื่อผู้รับ / โน้ตส่วนตัว · เฉพาะผู้ดูแล</label>
+<input id="note" maxlength="80" autocomplete="off" placeholder="เว้นว่างเพื่อลบ">
+<div class="line"><button type="button" id="cancel">กลับ</button><button class="primary">บันทึก</button></div></form></dialog>
 <p role="status" id="notice">กำลังตรวจสอบสิทธิ์…</p>
 <dialog id="confirm"><h2>ยกเลิกลิงก์นี้หรือไม่</h2>
 <p>เมื่อยกเลิกแล้ว ผู้รับจะใช้ลิงก์นี้ไม่ได้อีก</p>

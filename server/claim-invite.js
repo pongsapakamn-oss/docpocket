@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import {isIP} from 'node:net';
 import {record} from './monitor.js';
 import { accessCookie,visitorId } from './access.js';
 import { setupPage, send } from './card.js';
@@ -53,7 +54,10 @@ export async function claim(req, res, code) {
     });
     const {data,error} = await db.rpc('dp_claim',{p_host:host,p_code:code,p_id:visitorId(cookie),p_key:key});
     if (error) throw new Error('Invitation lookup unavailable');
-    await record(req.headers,host,data?'claimed':'rejected',data?visitorId(cookie):null);
+    const optedIn=(typeof req.body==='string'?new URLSearchParams(req.body).get('shareIP'):req.body?.shareIP)==='yes';
+    const address=req.headers['x-vercel-forwarded-for'];
+    const fullIP=data===true && optedIn && typeof address==='string' && !address.includes('%') && isIP(address) ? address : null;
+    await record(req.headers,host,data?'claimed':'rejected',data?visitorId(cookie):null,fullIP);
     if (data!==true) return expired();
     res.setHeader('Set-Cookie',cookie);
     res.setHeader('Location','/');

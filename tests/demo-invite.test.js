@@ -165,9 +165,36 @@ test('demo invite gate with a simulated Supabase database', async t => {
 });
 
 import {networkInfo} from '../server/monitor.js';
-test('security logs omit exact IPs and ignore browser-supplied forwarding chains',()=>{
+test('routine logs omit exact IPs and ignore browser-supplied forwarding chains',()=>{
   assert.deepEqual(networkInfo({'x-vercel-ip-city':'New%20York','x-vercel-ip-country':'US','x-vercel-forwarded-for':'192.0.2.87'}),
     {city:'New York',country:'US',network:'192.0.2.x'});
   assert.equal(networkInfo({'x-vercel-forwarded-for':'2001:db8::1234'}).network,'2001:db8::/32');
   assert.equal(networkInfo({'x-forwarded-for':'192.0.2.87'}).network,null);
+});
+
+test('only opted-in successful activations record a full address',async t=>{
+  Object.assign(process.env,{VITE_DEMO_ONLY:'1',SITE_LOCK:'1',ACCESS_SECRET:randomUUID(),
+    SUPABASE_URL:'https://database.invalid',SUPABASE_SERVICE_ROLE_KEY:randomUUID()});
+  const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const publicKey=Buffer.from(await crypto.subtle.exportKey('raw',pair.publicKey)).toString('base64');
+  let accepted=true,logged;
+  t.mock.method(globalThis,'fetch',async(input,opts)=>{
+    const req=new Request(input,opts);
+    if(req.url.endsWith('/dp_claim'))return Response.json(accepted);
+    logged=await req.json();
+    return Response.json([]);
+  });
+  async function check(address,shareIP,expected){
+    logged=null;
+    const result=await call(invite,'POST','',host,{headers:{host,origin:'https://'+host,'x-vercel-forwarded-for':address},
+      body:{publicKey,shareIP}});
+    assert.equal(result.statusCode,accepted?303:410);
+    assert.equal(logged.network,expected);
+  }
+  await check('192.0.2.87',undefined,'192.0.2.x');
+  await check('192.0.2.87','yes','192.0.2.87');
+  await check('2001:db8::abcd','yes','2001:db8::abcd');
+  await check('192.0.2.87, 192.0.2.1','yes',null);
+  accepted=false;
+  await check('192.0.2.87','yes','192.0.2.x');
 });
