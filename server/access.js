@@ -1,0 +1,30 @@
+// Shared by Node functions and routing middleware. Use Web Crypto in both runtimes.
+const MINUTES = 15;
+const encoder = new TextEncoder();
+export const isDemo = () => process.env.VITE_DEMO_ONLY === '1';
+export const lockEnabled = () => isDemo() && process.env.SITE_LOCK === '1';
+
+async function cookieKey() {
+  const secret = process.env.ACCESS_SECRET;
+  if (!secret || secret.length < 32) throw new Error('Access cookie is not configured');
+  return crypto.subtle.importKey('raw', encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+
+export async function accessCookie(host) {
+  const seconds = MINUTES * 60;
+  const exp = String(Math.floor(Date.now() / 1000) + seconds);
+  const session = exp + '.' + crypto.randomUUID();
+  const signature = await crypto.subtle.sign('HMAC', await cookieKey(), encoder.encode(host + ':' + session));
+  const mac = Array.from(new Uint8Array(signature), n => n.toString(16).padStart(2, '0')).join('');
+  return `dp_access=${session}.${mac}; Max-Age=${seconds}; Path=/; Secure; HttpOnly; SameSite=Lax`;
+}
+
+export async function remainingMs(host, cookies = '') {
+  const match = /(?:^|;\s*)dp_access=(\d{10})\.([a-f0-9-]{36})\.([a-f0-9]{64})(?:;|$)/.exec(cookies);
+  if (!match || Number(match[1]) <= Date.now() / 1000) return 0;
+  const mac = Uint8Array.from(match[3].match(/../g), pair => parseInt(pair, 16));
+  const valid = await crypto.subtle.verify('HMAC', await cookieKey(), mac,
+    encoder.encode(host + ':' + match[1] + '.' + match[2]));
+  return valid ? Math.max(0, Number(match[1]) * 1000 - Date.now()) : 0;
+}

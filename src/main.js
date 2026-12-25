@@ -987,4 +987,6 @@ function boot(){
   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){S.rec=true;newPw()}else if(ev==='SIGNED_OUT'&&S.user)wipe()});
   if(isMock&&seed&&!/[?&#]login/.test(location.search+location.hash)){seed().then(ok=>ok?afterAuth(true):authUI('in')).catch(e=>{console.error('seed',e);authUI('in')});return}
   sb.auth.getSession().then(({data:{session}})=>session?afterAuth(false):authUI('in'))}
-boot();
+if(typeof __DEMO_LOCKED__!=='undefined' && __DEMO_LOCKED__){
+  import('./demo-gate.js').then(({startDemo})=>startDemo(boot))
+}else boot();
