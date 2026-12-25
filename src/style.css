@@ -692,7 +692,7 @@ html[data-theme=dark] .hl>.hr{background:#171a45;border-color:#2a2f6b}html[data-
   animation:wave-appear 85ms ease-out;
 }
 .wave-orb{
-  position:relative;width:clamp(88px,29vmin,120px);aspect-ratio:1;
+  position:relative;width:clamp(110px,36.25vmin,150px);aspect-ratio:1;
   filter:drop-shadow(0 2px 5px rgba(23,42,101,.14));
 }
 .wave-orb::before{
