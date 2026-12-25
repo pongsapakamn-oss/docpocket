@@ -19,3 +19,8 @@ p{color:#94a3b8}
 .icon.warn{background:#451a03;color:#fbbf24}
 .icon.bad{background:#450a0a;color:#f87171}
 }
+.card label{display:block;font-size:13px;font-weight:600;text-align:left;margin:0 0 6px;color:inherit}
+.card input{display:block;width:100%;min-width:0;font:inherit;font-size:16px;padding:12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1e293b;margin:0 0 12px}
+.card .setup-hint{margin:18px 0 0;font-size:13px;line-height:1.5}
+.card .setup-link{display:block;margin-top:14px;color:#4f46e5;font-size:14px;font-weight:600}
+@media(prefers-color-scheme:dark){.card .setup-link{color:#c7d2fe}}
