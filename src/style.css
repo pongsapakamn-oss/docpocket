@@ -716,3 +716,5 @@ html[data-theme=dark] .hl>.hr{background:#171a45;border-color:#2a2f6b}html[data-
 }
 
 .archive-note{border:1px solid var(--line);border-radius:10px;background:var(--mint);color:var(--ink);padding:10px 12px;font-size:12px;margin:14px 0}
+
+.ann-notice{margin:8px 0 12px;font-size:12px;line-height:1.5}

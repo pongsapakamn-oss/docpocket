@@ -1,5 +1,5 @@
 import '@fonts';
-import {DEMO_ANNOUNCEMENTS} from './demo-announcements.js';
+import {DEMO_ANNOUNCEMENTS,normalizeDemoAnnouncements,announcementNotice} from './demo-announcements.js';
 import { installViewportSizing } from './viewport.js';
 import {PH_PHOTO} from './placeholder.js';
 import {sb as SB0,configured,isMock,seed,demoOnly} from '@backend';
@@ -22,13 +22,13 @@ const ANN_DEF=[
  {id:'a4',demo:true,ic:'logo',t:'ส่วนลดสำหรับสมาชิก',d:'2026-10-25',s:'รับส่วนลดและสิทธิพิเศษจากร้านค้าที่ร่วมรายการ (ข้อมูลตัวอย่าง)'},
  {id:'a5',demo:true,ic:'logo',t:'สะสมแต้มแลกของรางวัล',d:'2026-10-24',s:'ร่วมสะสมแต้มจากการใช้บริการ แลกรับของรางวัลพิเศษมากมาย (ข้อมูลตัวอย่าง)'},
  {id:'a6',demo:true,ic:'logo',t:'แอปเวอร์ชันใหม่พร้อมใช้งาน',d:'2026-10-23',s:'ปรับปรุงประสิทธิภาพและเพิ่มฟีเจอร์ใหม่ อัปเดตแอปได้แล้ววันนี้ (ข้อมูลตัวอย่าง)'}];
-const ANNS=()=>Array.isArray(S.profile?.home?.anns)?S.profile.home.anns:(demoOnly?DEMO_ANNOUNCEMENTS:ANN_DEF);
+const ANNS=()=>{const a=Array.isArray(S.profile?.home?.anns)?S.profile.home.anns:(demoOnly?DEMO_ANNOUNCEMENTS:ANN_DEF);return demoOnly?normalizeDemoAnnouncements(a):a};
 const annDate=a=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(a.d||'');return m?`${m[3]}/${m[2]}/${S.era==='BE'?+m[1]+543:m[1]}`:''};
 const AIC=[['logo','โลโก้ DocPocket'],['bell','กระดิ่ง'],['doc','เอกสาร'],['shield','โล่'],['lock','กุญแจ'],['hist','นาฬิกา'],['set','ตั้งค่า'],['camera','กล้อง']];
 const annDef=()=>S.profile?.home?.annPic||null;
-const annIc=(a,cls='')=>a.pu?`<img class="nc-ic nc-pic ${cls}" src="${esc(a.pu)}" alt="">`:a.pic?`<img class="nc-ic nc-pic ${cls}" data-bnimg="${esc(a.pic)}" data-v="${+a.pv||0}" alt="">`:(!a.ic||a.ic==='logo')&&!a.img&&annDef()?`<img class="nc-ic nc-pic ${cls}" data-bnimg="${esc(annDef().path)}" data-v="${+annDef().v||0}" alt="">`:a.img?`<img class="nc-ic nc-im ${cls}" src="${esc(a.img)}" alt="">`:(!a.ic||a.ic==='logo')?(demoOnly?`<img class="nc-ic nc-im ${cls}" src="/announce-default.png" alt="">`:`<span class="nc-ic ${cls}"></span>`):`<span class="nc-ic nc-g ${cls}">${ic(a.ic,12)}</span>`;
-const archiveBadge='<i class="demo">ตัวอย่างย้อนหลัง</i>';
-const annCard=(a,home)=>`<button class="nc" data-act="ann" data-id="${esc(a.id)}">${annIc(a)}<span class="nc-bd"><span class="nc-hd"><b>${esc(a.t)}</b><span class="nc-dt">${annDate(a)}</span></span><p>${a.archive?archiveBadge:a.demo&&!home?'<i class="demo">DEMO</i>':''}${esc(a.s)}</p></span></button>`;
+const annIc=(a,cls='')=>a.pu?`<img class="nc-ic nc-pic ${cls}" src="${esc(a.pu)}" alt="">`:a.pic?`<img class="nc-ic nc-pic ${cls}" data-bnimg="${esc(a.pic)}" data-v="${+a.pv||0}" alt="">`:(!a.ic||a.ic==='logo')&&!a.img&&annDef()?`<img class="nc-ic nc-pic ${cls}" data-bnimg="${esc(annDef().path)}" data-v="${+annDef().v||0}" alt="">`:a.img?`<img class="nc-ic nc-im ${cls}" src="${esc(a.img)}" alt="">`:(!a.ic||a.ic==='logo')?(demoOnly?`<span class="nc-ic nc-g ${cls}">${ic('bell',12)}</span>`:`<span class="nc-ic ${cls}"></span>`):`<span class="nc-ic nc-g ${cls}">${ic(a.ic,12)}</span>`;
+const annNotice=(items=ANNS())=>{const note=announcementNotice(items,demoOnly);return note?`<p class="archive-note ann-notice" role="note">${esc(note)}</p>`:''};
+const annCard=(a,home)=>`<button class="nc" data-act="ann" data-id="${esc(a.id)}">${annIc(a)}<span class="nc-bd"><span class="nc-hd"><b>${esc(a.t)}</b><span class="nc-dt">${annDate(a)}</span></span><p>${!a.archive&&a.demo&&!home?'<i class="demo">DEMO</i>':''}${esc(a.s)}</p></span></button>`;
 const FOOT0='DocPocket · แอปจัดระเบียบเอกสารส่วนตัว · ไม่ใช่บริการของหน่วยงานรัฐ';
 // public DEMO build: one short non-affiliation line only (this app looks like a government app, so that line stays); other builds keep the full footer
 const foot=home=>demoOnly?'DocPocket · ไม่ใช่บริการของหน่วยงานรัฐ':FOOT0+((S.demo||isMock)&&!home?' · โหมด DEMO':'');
@@ -172,7 +172,7 @@ function R0(){
     <div class="cr" id="cr">${[BL[BL.length-1],...BL,BL[0]].map((b,i)=>`<button class="bn ${bnCls(b)}" data-act="${b.go>=0?'goto':'noop'}" data-arg="${+b.go}"${i===0||i===BL.length+1?' aria-hidden="true" tabindex="-1"':''}>${bnInner(b)}</button>`).join('')}</div>
     <div class="dots" id="dt">${BL.map((b,i)=>`<i class="${i===S.ci?'a':''}"></i>`).join('')}</div>
     <div class="nh"><span>ประกาศทั้งหมด</span><button data-act="ann-more">ทั้งหมด ›</button></div>
-    <div class="nl">${ANNS().map(a=>annCard(a,true)).join('')}</div>${(S.demo||isMock)&&!demoOnly?'<div class="dstrip" role="note">DEMO VERSION</div>':''}</div>
+    ${annNotice()}<div class="nl">${ANNS().map(a=>annCard(a,true)).join('')}</div>${(S.demo||isMock)&&!demoOnly?'<div class="dstrip" role="note">DEMO VERSION</div>':''}</div>
    <div class="dfoot">${foot(true)}</div>`);
   const fw=$('#v0 .flipw');if(fw&&(n>1||demoOnly)){let sx=0,sy=0;fw.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY},{passive:true});
     fw.addEventListener('pointerup',e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5){S.swiped=Date.now();if(!demoOnly)A[dx<0?'doc-next':'doc-prev']()} /* public build: a swipe never changes (or flips) the card */},{passive:true})}
@@ -317,7 +317,7 @@ function R4(){
    <div class="cd"><h4>หน้าหลัก: แบนเนอร์และประกาศ</h4><p class="hint">แก้ข้อความ แบบแบนเนอร์ และไอคอนประกาศได้เอง บันทึกไว้ในบัญชีของคุณ</p>
      <div class="lb">แบนเนอร์ที่เลื่อนได้ (${BNS().length}/6)</div>${BNS().map((b,i)=>`<button class="rw" data-act="bn-edit" data-i="${i}"><span class="bnsw ${b.tpl in BTPL?b.tpl:'b1'}">${b.img?`<img alt="" data-bnimg="${esc(b.img)}" data-v="${+b.iv||0}">`:b.url?`<img alt="" src="${esc(b.url)}">`:''}</span><span>${esc(b.t1)||(b.img||b.url?'(แบนเนอร์รูปภาพ)':'(ไม่มีหัวข้อ)')}<small>${b.img||b.url?'รูปแบนเนอร์':(BTPL[b.tpl]||BTPL.b1)}</small></span>${ic('edit',18)}</button>`).join('')}
      ${BNS().length<6?`<button class="rw" data-act="bn-edit" data-i="new">${ic('plus',18)}<span>เพิ่มแบนเนอร์</span></button>`:''}
-     <div class="lb">ประกาศ (${ANNS().length}/20)</div><button class="rw" data-act="anpic-edit">${annIc({ic:'logo'},'ai2')}<span>ไอคอนเริ่มต้นของประกาศทั้งหมด<small>${annDef()?'ใช้รูปของฉัน':'ใช้ไอคอน DocPocket'}</small></span>${ic('edit',18)}</button>${ANNS().map((a,i)=>`<button class="rw" data-act="an-edit" data-i="${i}">${annIc(a,'ai2')}<span>${esc(a.t)}<small>${annDate(a)}${a.archive?' · ตัวอย่างย้อนหลัง':a.demo?' · DEMO':''}</small></span>${ic('edit',18)}</button>`).join('')}
+     <div class="lb">ประกาศ (${ANNS().length}/20)</div>${annNotice()}<button class="rw" data-act="anpic-edit">${annIc({ic:'logo'},'ai2')}<span>ไอคอนเริ่มต้นของประกาศทั้งหมด<small>${annDef()?'ใช้รูปของฉัน':'ใช้ไอคอน DocPocket'}</small></span>${ic('edit',18)}</button>${ANNS().map((a,i)=>`<button class="rw" data-act="an-edit" data-i="${i}">${annIc(a,'ai2')}<span>${esc(a.t)}<small>${annDate(a)}${!a.archive&&a.demo?' · DEMO':''}</small></span>${ic('edit',18)}</button>`).join('')}
      ${ANNS().length<20?`<button class="rw" data-act="an-edit" data-i="new">${ic('plus',18)}<span>เพิ่มประกาศ</span></button>`:''}
      <button class="rw" data-act="home-reset-ask"><span>คืนค่าแบนเนอร์และประกาศเริ่มต้น</span>${ic('refresh',18)}</button></div>
    <div class="cd"><h4>การแจ้งเตือน</h4><div class="rw"><span>แสดงจุดแจ้งเตือนที่กระดิ่ง<small>เมื่อมีประกาศใหม่จาก DocPocket</small></span>${tg('tg-badge',S.badge,'แสดงจุดแจ้งเตือน')}</div>
@@ -599,10 +599,10 @@ const dsel=(n,val,y0,y1)=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(val||''),ys=[
 function apShow(h){closeSheet();const e=$('#anp');e.innerHTML=h;hydrate(e);e.scrollTop=0;e.classList.add('on');S.ap=true}
 function closeAp(){S.ap=false;const e=$('#anp');if(e){e.classList.remove('on');setTimeout(()=>{if(!S.ap)e.innerHTML=''},450)}}
 const apHd=(t,back)=>`<div class="pf-hd"><button class="pf-x" data-act="${back}" aria-label="กลับ"><span class="flipx">${ic('chev',22)}</span></button><div class="pf-ttl">${t}</div></div>`;
-function annList(){S.seen=ANNS().map(a=>a.id);sv('dp_seen',S.seen);renderHdr();apShow(`${apHd('ประกาศทั้งหมด','ap-close')}<div class="pf-body ap-body"><div class="nl">${ANNS().map(a=>annCard(a)).join('')}</div><p class="ffnote">${ANNS().some(a=>a.archive)?'รายการที่มีป้ายตัวอย่างย้อนหลังเป็นข้อมูลอ้างอิงจากภาพที่ผู้ใช้ส่งมา ไม่ใช่ประกาศราชการปัจจุบัน ส่วนป้าย DEMO เป็นข้อมูลตัวอย่างของ DocPocket':'ประกาศที่มีป้าย DEMO เป็นข้อมูลตัวอย่างของ DocPocket ไม่ได้มาจากหน่วยงานใด'}</p></div>`)}
+function annList(){S.seen=ANNS().map(a=>a.id);sv('dp_seen',S.seen);renderHdr();apShow(`${apHd('ประกาศทั้งหมด','ap-close')}<div class="pf-body ap-body">${annNotice()}<div class="nl">${ANNS().map(a=>annCard(a)).join('')}</div></div>`)}
 function annOpen(id){const a=ANNS().find(x=>x.id===id);if(!a)return;if(!S.seen.includes(id)){S.seen=[...S.seen,id];sv('dp_seen',S.seen);renderHdr()}
-  apShow(`${apHd('ประกาศ',S.ap&&$('#anp .nl')?'ap-list':'ap-close')}<div class="pf-body ap-body"><div class="ap-top">${annIc(a,'ap-ic')}<div><h2 class="ap-t">${esc(a.t)}</h2><div class="ap-m">${a.archive?'วันที่อ้างอิง ':''}${annDate(a)}${a.archive?((a.time?' · '+esc(a.time)+' น.':'')+' · '+archiveBadge):a.demo?' · <i class="demo">DEMO</i>':''}</div></div></div>
-   ${a.archive?'<p class="archive-note">DocPocket · ตัวอย่างข้อมูลย้อนหลัง ไม่ใช่ประกาศราชการปัจจุบัน</p>':''}<p class="ap-x">${esc(a.s)}</p><p class="ffnote">${a.archive?'ที่มา: เรียบเรียงจากภาพประกาศ ThaID ที่ผู้ใช้ส่งมา · DocPocket ไม่เกี่ยวข้องกับหน่วยงานรัฐ':a.demo?'ที่มา: DocPocket (ข้อมูลตัวอย่าง)':'ประกาศที่คุณเขียนเองในแอปนี้'}</p><button class="btn g pf-edit" data-act="ap-list">ดูประกาศทั้งหมด</button></div>`)}
+  apShow(`${apHd('ประกาศ',S.ap&&$('#anp .nl')?'ap-list':'ap-close')}<div class="pf-body ap-body"><div class="ap-top">${annIc(a,'ap-ic')}<div><h2 class="ap-t">${esc(a.t)}</h2><div class="ap-m">${a.archive?'วันที่อ้างอิง ':''}${annDate(a)}${a.archive?(a.time?' · '+esc(a.time)+' น.':''):a.demo?' · <i class="demo">DEMO</i>':''}</div></div></div>
+   ${annNotice([a])}<p class="ap-x">${esc(a.s)}</p><p class="ffnote">${a.archive?'ที่มา: เรียบเรียงจากภาพประกาศ ThaID ที่ผู้ใช้ส่งมา · DocPocket ไม่เกี่ยวข้องกับหน่วยงานรัฐ':a.demo?'ที่มา: DocPocket (ข้อมูลตัวอย่าง)':'ประกาศที่คุณเขียนเองในแอปนี้'}</p><button class="btn g pf-edit" data-act="ap-list">ดูประกาศทั้งหมด</button></div>`)}
 function detOpen(id){const d=docById(id||S.selId);if(!d)return toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ');closeSheet();S.det=d.id;S.detEdit=false;detDraw();$('#dp').classList.add('on')}
 function closeDet(){S.det=null;const e=$('#dp');if(e){e.classList.remove('on');e.innerHTML=''}}
 function detDraw(){const d=docById(S.det);if(!d)return closeDet();const cy=new Date().getFullYear(),s=d.images.front?'front':d.images.back?'back':null;
@@ -701,7 +701,7 @@ const A={
   ann(d){annOpen(d.id)},'ap-close':closeAp,'ap-list':annList,
   bell(){const ex=expiring();S.seen=ANNS().map(a=>a.id);sv('dp_seen',S.seen);S.expSeen=ex.map(x=>x.d.id+x.d.expires_on);sv('dp_expseen',S.expSeen);renderHdr();
     sheet(`<h3>การแจ้งเตือน</h3>${S.expDays?`<div class="lb">เอกสารใกล้หมดอายุ (ภายใน ${S.expDays} วัน)</div>${ex.length?ex.map(x=>`<button class="rw" data-act="det-open" data-id="${x.d.id}"><span class="ai">${ic('doc',16)}</span><span>${esc(x.d.title)}<small>${x.n<0?`หมดอายุแล้ว ${-x.n} วัน`:x.n===0?'หมดอายุวันนี้':`หมดอายุในอีก ${x.n} วัน`} · ${fmtDate(x.d.expires_on,S.era)}</small></span></button>`).join(''):'<p class="nt tl">ไม่มีเอกสารที่ใกล้หมดอายุ</p>'}`:''}
-     <div class="lb">ประกาศ</div>${ANNS().map(a=>`<button class="rw" data-act="ann" data-id="${esc(a.id)}">${annIc(a,'ai2')}<span>${esc(a.t)}<small>${annDate(a)}${a.archive?' · ตัวอย่างย้อนหลัง':a.demo?' · DEMO':''}</small></span></button>`).join('')}`)},
+     <div class="lb">ประกาศ</div>${annNotice()}${ANNS().map(a=>`<button class="rw" data-act="ann" data-id="${esc(a.id)}">${annIc(a,'ai2')}<span>${esc(a.t)}<small>${annDate(a)}${!a.archive&&a.demo?' · DEMO':''}</small></span></button>`).join('')}`)},
   power(){if(demoOnly&&S.tab===4&&!S.setOpen){const t=Date.now();spN=t-spT<2500?spN+1:1;spT=t;if(spN>=5){spN=0;S.setOpen=true;R4();$('#v4').scrollTop=0}return}
     sheet(`<h3>ล็อกหรือออกจากระบบ</h3>${hasLock()?`<button class="rw" data-act="lock-now"><span>ล็อกแอปตอนนี้<small>ต้องใส่รหัส 6 หลักเพื่อกลับเข้าใช้</small></span>${ic('lock',20)}</button>`:`<button class="rw" data-act="lock-setup"><span>ตั้งรหัสล็อกแอป<small>ยังไม่ได้ตั้ง · ไปที่ตั้งค่า</small></span>${ic('lock',20)}</button>`}<button class="rw" data-act="logout-ask"><span>ออกจากระบบ</span>${ic('power',20)}</button>`)},
   'addr-edit'(){closeSheet();go(4);setTimeout(()=>{const f=$('#f3');if(f){f.scrollIntoView({block:'center',behavior:'smooth'});f.focus({preventScroll:true})}},80)},
@@ -722,7 +722,7 @@ const A={
      <label for="a1">หัวข้อ</label><input id="a1" name="t" type="text" maxlength="60" value="${esc(a.t)}">
      <label for="a2">วันที่</label><input id="a2" name="d" type="date" value="${esc(a.d||'')}">
      <label for="a3">รายละเอียด</label><textarea id="a3" name="s" rows="4" maxlength="300">${esc(a.s)}</textarea>
-     <label class="ck"><input type="checkbox" name="demo" ${a.demo?'checked':''}> แสดงป้าย DEMO (ข้อมูลตัวอย่าง)</label>
+     <label class="ck"><input type="checkbox" name="demo" ${a.demo?'checked':''}> แสดงป้าย DEMO (ข้อมูลตัวอย่าง)</label>${a.archive?'<p class="nt tl">ข้อมูลอ้างอิงมีคำชี้แจงร่วมเสมอ</p>':''}
      <div class="err" id="ane" role="alert"></div><div class="row2 mt14">${nw?'':'<button type="button" class="bt2 dgt" data-act="an-del">ลบประกาศ</button>'}<button class="bt" type="submit">บันทึก</button></div></form>`)},
   'an-del'(){const L=[...ANNS()],im=S.anEd?.i>=0?L[S.anEd.i]?.pic:null;if(S.anEd?.i>=0)L.splice(S.anEd.i,1);saveHome({anns:L},'ลบประกาศแล้ว').then(()=>{if(im)Promise.resolve(sb.storage.from(B).remove([im])).catch(()=>0)})},
   'anpic-edit'(){const has=!!annDef();
@@ -877,7 +877,7 @@ const H={
     if(E.rm&&old&&!b.img)Promise.resolve(sb.storage.from(B).remove([old])).catch(()=>0)},
   async an(f){const g=n=>f.elements[n].value,t=g('t').trim().slice(0,60),sx=g('s').trim().slice(0,300),d=/^\d{4}-\d{2}-\d{2}$/.test(g('d'))?g('d'):'';
     if(!t)return $('#ane').textContent='ใส่หัวข้อประกาศ';if(!d)return $('#ane').textContent='เลือกวันที่';const icv=f.querySelector('input[name=ic]:checked')?.value;
-    const E=S.anEd,a={...E.a,t,s:sx,d,ic:AIC.some(x=>x[0]===icv)?icv:'logo',demo:f.elements.demo.checked};if(a.archive&&d!==E.a.d)delete a.time;delete a.img;const old=E.a.pic;
+    const E=S.anEd,a={...E.a,t,s:sx,d,ic:AIC.some(x=>x[0]===icv)?icv:'logo',demo:f.elements.demo.checked};if(a.archive&&icv!==E.a.ic)a.iconCustomized=true;if(a.archive&&d!==E.a.d)delete a.time;delete a.img;const old=E.a.pic;
     if(E.blob){const path=`${S.user.id}/ann-${a.id}`,u=await sb.storage.from(B).upload(path,E.blob,{contentType:'image/jpeg',upsert:true,cacheControl:'0'});if(u.error)return $('#ane').textContent='อัปโหลดรูปไม่สำเร็จ: '+u.error.message;a.pic=path;a.pv=Date.now()}else if(E.rm)a.pic=null;
     const L=[...ANNS()];if(E.i>=0)L[E.i]=a;else L.push(a);L.sort((x,y)=>(y.d||'').localeCompare(x.d||''));await saveHome({anns:L.slice(0,20)},'บันทึกประกาศแล้ว');dropURL(E.pu);
     if(E.rm&&old&&!a.pic)Promise.resolve(sb.storage.from(B).remove([old])).catch(()=>0)},
