@@ -246,7 +246,7 @@ function showSaved(kind){
   const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
   const panels=sides.map(key=>`<div class="saved-frame">
     <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
-    <div class="wmo" data-wm></div><small class="saved-caption">ภาพสาธิต</small></div>`).join('');
+    <div class="wmo" data-wm></div></div>`).join('');
   S.savedKind=kind;
   renderHdr();
   mount(1,`<div class="saved-page ${kind}">
@@ -254,7 +254,7 @@ function showSaved(kind){
       <h2>เอกสาร${type.title}</h2><p>${type.subtitle}</p>
       ${panels||'<p class="saved-empty">ยังไม่มีภาพเอกสาร</p>'}
     </div>
-    <div class="saved-footer"><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
+    <div class="saved-footer"><small class="saved-notice">${foot()}</small><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
   </div>`);
   $('#v1').scrollTop=0
 }
@@ -435,10 +435,8 @@ function drawView(){
   $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
-  if(demoOnly&&d.demoKind||S.savedKind){
-    $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">ภาพสาธิต</small>');
-    if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร')
-  }
+  if(demoOnly)$('#vwr').insertAdjacentHTML('beforeend',`<small class="saved-notice">${foot()}</small>`);
+  if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร');
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
   $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});

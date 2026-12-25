@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 from PIL import Image
 from playwright.sync_api import sync_playwright, expect
 
+notice = 'DocPocket · ไม่ใช่บริการของหน่วยงานรัฐ'
 url = os.environ['DOCPOCKET_TEST_URL']
 assert urlparse(url).hostname in ('localhost', '127.0.0.1')
 with sync_playwright() as pw:
@@ -70,7 +71,8 @@ with sync_playwright() as pw:
             expect(loc(selector)).to_have_css('background-color', home_color)
         expect(loc('meta[name=theme-color]')).to_have_attribute('content', theme_color)
         expect(loc('#hdr')).to_have_text('เอกสาร')
-        expect(loc('.saved-caption')).to_have_count(count)
+        expect(loc('.saved-frame small')).to_have_count(0)
+        expect(loc('.saved-footer .saved-notice')).to_have_text(notice)
         expect(loc('#nv')).to_be_hidden()
         expect(loc('.saved-page button')).to_have_count(1)
         expect(loc('.saved-page button')).to_have_text('ดูภาพเต็ม')
@@ -79,6 +81,9 @@ with sync_playwright() as pw:
         for w,h in [(320,568),(440,956),(402,812)]:
             page.set_viewport_size(dict(width=w,height=h))
             page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
+            footer = loc('.saved-footer .saved-notice').bounding_box()
+            content = loc('.saved-content').bounding_box()
+            assert footer['y'] >= content['y'] + content['height'] - 1
             rect = loc('.saved-footer button').bounding_box()
             assert 0 <= h - rect['y'] - rect['height'] <= 40, rect
         images = loc('.saved-frame img')
@@ -93,7 +98,15 @@ with sync_playwright() as pw:
         loc('[data-act="saved-full"]').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
-        expect(loc('#vwr .saved-demo')).to_have_text('ภาพสาธิต')
+        expect(loc('#vwr>.saved-notice')).to_have_text(notice)
+        expect(loc('#vwr .vt small')).to_have_count(0)
+        for w,h in [(320,568),(812,402),(402,812)]:
+            page.set_viewport_size(dict(width=w,height=h))
+            page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
+            stage = loc('#vstage').bounding_box()
+            caption = loc('#vwr>.saved-notice').bounding_box()
+            assert stage['y'] + stage['height'] <= caption['y']
+            assert caption['y'] + caption['height'] <= h
         if kind == 'birth':
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
         else:
