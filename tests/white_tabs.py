@@ -34,9 +34,9 @@ with sync_playwright() as pw:
             assert box['y'] >= 62 and abs(box['x'] + box['width']/2 - width/2) < 1
             if tab == 1:
                 expect(page.locator('#v1 .sdh span')).to_have_text('แสดงรายการเอกสารทั้งหมด')
-                rows = page.locator('#v1 button.sri')
+                rows = page.locator('#v1 [data-act=demo-missing]')
                 expect(rows).to_have_count(5)
-                expect(page.locator('#v1 div.sri')).to_have_count(3)
+                expect(page.locator('#v1 [data-act=saved-open]')).to_have_count(3)
                 dialog = page.get_by_role('dialog')
                 for i, label in enumerate(['การสมรส', 'การหย่า', 'คนพิการ', 'ป.4', 'ป.3']):
                     rows.nth(i).tap()

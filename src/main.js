@@ -137,6 +137,7 @@ async function loadDocs(){
   if(d.error)throw d.error;if(i.error)throw i.error;
   S.docs=(d.data||[]).map(x=>({...x,images:{}}));const m=new Map(S.docs.map(x=>[x.id,x]));
   (i.data||[]).forEach(r=>{const o=m.get(r.document_id);if(o)o.images[r.side]=r});
+  if(demoOnly){S.selId=savedDoc('id')?.id||null;return}
   if(!docById(S.selId))S.selId=S.docs[0]?.id||null}
 async function loadHist(){const {data}=await sb.from('activity').select('*').order('created_at',{ascending:false}).limit(100);S.hist=data||[]}
 async function log(kind,detail=''){const row={kind,detail:String(detail).slice(0,120)};const {error}=await sb.from('activity').insert(row);if(!error)S.hist.unshift({...row,id:'l'+Math.random(),created_at:new Date().toISOString()})}
@@ -216,11 +217,54 @@ const drefHtml=()=>`<div class="dref"><h4>รวมเอกสารที่�
 // Demo only. The optional fifth field identifies rows with a local empty state.
 const SDOC=[[['si_person','c-nv','บัตรประจำตัวประชาชน','บัตรประจำตัวประชาชน']],[['si_house','c-gr','ทะเบียนบ้าน','ข้อมูลทะเบียนบ้าน'],['si_baby','c-gr','สูติบัตร','ข้อมูลการเกิด สถานที่เกิด บิดา มารดา']],[['si_heart','c-rd','ทะเบียนสมรส','ทะเบียนการสมรส','เอกสารการสมรส'],['si_broken','c-rd','ทะเบียนหย่า','ทะเบียนการหย่า','เอกสารการหย่า']],[['si_wheel','c-gr','บัตรประจำตัวคนพิการ','บัตรประจำตัวคนพิการ','บัตรประจำตัวคนพิการ']],[['si_gun','c-nv','ใบอนุญาตอาวุธปืน แบบ ป.4','รายการใบอนุญาตให้มีและใช้อาวุธปืน (แบบ ป.4)','ใบอนุญาตอาวุธปืน แบบ ป.4'],['si_gun','c-nv','ใบอนุญาตอาวุธปืน แบบ ป.3','รายการใบอนุญาตให้ซื้ออาวุธปืน (แบบ ป.3)','ใบอนุญาตอาวุธปืน แบบ ป.3']]];
 const SHIS=[['5 กรกฎาคม พ.ศ. 2569','ระบบตัวอย่างบริการบัญชี มีการร้องขอให้ท่านยืนยันตัวตน'],['13 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน'],['9 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน'],['7 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน']];
+// The demo stores a stable type on each local record, independent of editable titles.
+const savedTypes={
+  id:{title:'บัตรประจำตัวประชาชน',labels:SIDE},
+  house:{title:'ทะเบียนบ้าน',labels:{front:'ภาพบน',back:'ภาพล่าง'}},
+  birth:{title:'สูติบัตร',labels:{front:'เอกสาร'}}
+};
+function savedDoc(kind){
+  const typed=S.docs.find(d=>d.demoKind===kind);
+  // Keep the previous Home upload available for installations predating categories.
+  return typed||(kind==='id'?S.docs.find(d=>!d.demoKind&&d.id===S.selId)||S.docs.find(d=>!d.demoKind):null)
+}
+function selectSaved(kind,side,existing){
+  const d=existing||S.docs.find(doc=>doc.demoKind===kind);
+  Object.assign(S.scan,{kind,doc:d?.id||'new',title:savedTypes[kind].title,
+    side:side||(kind!=='birth'&&d?.images.front&&!d.images.back?'back':'front')});
+}
+function showSaved(kind,side){
+  const d=savedDoc(kind),type=savedTypes[kind];
+  const sides=kind==='house'?['front','back']:[side||(d?.images.back&&!d.images.front?'back':'front')];
+  const panels=sides.map(key=>{
+    const has=d?.images[key],label=type.labels[key];
+    return `<section class="saved-panel">
+      <div class="saved-tools"><b>${label}</b>
+        <button data-act="saved-scan" data-arg="${kind}" data-side="${key}">${has?'เปลี่ยนภาพ':'เพิ่มภาพ'}</button></div>
+      ${has?`<div class="saved-frame"><img class="pimg" alt="${type.title} ${label}" data-img="${d.id}:${key}"><div class="wmo" data-wm></div></div>
+        <button class="bt" data-act="saved-full" data-side="${key}">ดูภาพเต็ม</button>`
+        :`<button class="saved-frame" data-act="saved-scan" data-arg="${kind}" data-side="${key}">${ic('camera',28)} สแกนหรือเลือกภาพ</button>`}
+    </section>`
+  }).join('');
+  S.savedKind=kind;
+  mount(1,`<div class="pn sdoc saved-page ${kind}">
+    <button class="saved-back" data-act="saved-back">‹ กลับ</button>
+    <h2>${type.title}</h2><small>DocPocket DEMO · ภาพที่บันทึกในเครื่อง</small>
+    ${kind==='id'?`<div class="seg">${Object.keys(SIDE).map(key=>`<button class="${sides[0]===key?'on':''}" data-act="saved-side" data-side="${key}">${SIDE[key]}</button>`).join('')}</div>`:''}
+    ${panels}</div>`);
+  $('#v1').scrollTop=0
+}
+function clearSaved(){
+  if(!S.savedKind)return;
+  S.savedKind=null;
+  closeViewNow();
+  R1()
+}
 function demoDocRow([icon,color,title,description,missing]){
   const label=`<span class="ssi ${color}">${ic(icon,24)}</span><span><b>${title}</b><small>${description}</small></span>`;
   return missing
     ? `<button type="button" class="sri" aria-haspopup="dialog" data-act="demo-missing" data-arg="${missing}">${label}</button>`
-    : `<div class="sri">${label}</div>`
+    : `<button type="button" class="sri" data-act="saved-open" data-arg="${{si_person:'id',si_house:'house',si_baby:'birth'}[icon]}">${label}</button>`
 }
 const staticDocs=()=>`<div class="pn sdoc"><div class="sdh"><b>รวมเอกสารที่เกี่ยวข้อง</b><span>แสดงรายการเอกสารทั้งหมด</span></div>
   ${SDOC.map(g=>`<div class="sgc">${g.map(demoDocRow).join('')}</div>`).join('')}
@@ -253,23 +297,26 @@ function slot(d,s){const im=d.images[s];
 function docSheet(id){const d=docById(id);if(!d)return;
   sheet(`<h3>จัดการเอกสาร</h3><label for="rt">ชื่อเอกสาร</label><input type="text" id="rt" maxlength="60" value="${esc(d.title)}" data-chg="rename" data-id="${d.id}">${slot(d,'front')}${slot(d,'back')}<button class="bt2" data-act="doc-show" data-id="${d.id}">${ic('home',16)} แสดงบนหน้าหลัก</button><button class="bt2" data-act="det-open" data-id="${d.id}">ข้อมูลเอกสาร (ชื่อผู้ถือ เลขที่ วันหมดอายุ)</button><button class="bt3" data-act="doc-del-ask" data-id="${d.id}">ลบเอกสารทั้งชุด</button>`)}
 function R2(){
+  const kind=demoOnly&&S.scan.kind,type=savedTypes[kind],labels=type?.labels||SIDE;
+  const choices=demoOnly?Object.entries(savedTypes).map(([key,t])=>`<option value="saved-${key}" ${kind===key?'selected':''}>${t.title}</option>`).join(''):'';
+
   if(S.scan.doc!=='new'&&!docById(S.scan.doc))S.scan.doc='new';
   const sc=S.scan,ex=sc.doc==='new'?null:docById(sc.doc),has=ex?.images[sc.side];
   const vf=sc.file?`<img class="pv-img" src="${sc.pu||sc.url}" alt="ภาพตัวอย่างก่อนบันทึก">`:sc.cam?`<video id="cam" playsinline muted autoplay></video><div class="gd"></div>`
-    :`<div class="em">${ic('camera',34)}<b>พร้อมสแกน${SIDE[sc.side]}</b>${demoOnly?'':'<span>วางบัตรให้เต็มกรอบ แสงสว่างสม่ำเสมอ ระบบจะครอปให้พอดีบัตรจริง (85.6×54 มม.) ให้อัตโนมัติ</span>'}</div>`;
-  const ctl=sc.file?`<p class="nb fitnote">${has?`ภาพนี้จะ<b>แทนที่</b>ภาพ${SIDE[sc.side]}เดิม`:`ภาพนี้จะถูกบันทึกเป็น${SIDE[sc.side]}`} · ${sc.crop?'จัดให้พอดีกรอบบัตรจริง (85.6×54 มม.) แล้ว ตรวจดูให้อ่านชัด แล้วกด “ยืนยัน” หรือ “ปรับภาพ” เพื่อขยับ ซูม หมุน':'ใช้ภาพเต็ม ไม่ครอป · กด “ครอปให้พอดีบัตร” เพื่อจัดให้พอดีกรอบบัตรจริง'}</p>
+    :`<div class="em">${ic('camera',34)}<b>พร้อมสแกน${labels[sc.side]}</b>${demoOnly?'':'<span>วางบัตรให้เต็มกรอบ แสงสว่างสม่ำเสมอ ระบบจะครอปให้พอดีบัตรจริง (85.6×54 มม.) ให้อัตโนมัติ</span>'}</div>`;
+  const ctl=sc.file?`<p class="nb fitnote">${has?`ภาพนี้จะ<b>แทนที่</b>ภาพ${labels[sc.side]}เดิม`:`ภาพนี้จะถูกบันทึกเป็น${labels[sc.side]}`} · ${kind==='birth'?'ใช้ภาพเต็ม':sc.crop?'จัดให้พอดีกรอบบัตรจริง (85.6×54 มม.) แล้ว ตรวจดูให้อ่านชัด แล้วกด “ยืนยัน” หรือ “ปรับภาพ” เพื่อขยับ ซูม หมุน':'ใช้ภาพเต็ม ไม่ครอป · กด “ครอปให้พอดีบัตร” เพื่อจัดให้พอดีกรอบบัตรจริง'}</p>
      <button class="bt2" data-act="scan-adjust" ${sc.busy?'disabled':''}>${ic('crop',18)} ปรับภาพ (ครอป · ซูม · หมุน)${sc.rot||sc.crop?' ✓':''}</button>
      <div class="row2"><button class="bt2" data-act="scan-rot" ${sc.busy?'disabled':''}>${ic('rr',18)} หมุน 90°</button><button class="bt2" data-act="scan-fit" ${sc.busy?'disabled':''}>${sc.crop?'ใช้ภาพเต็ม':'ครอปให้พอดีบัตร'}</button></div>
      <div class="row2"><button class="bt2" data-act="scan-retake" ${sc.busy?'disabled':''}>ถ่ายใหม่</button><button class="bt2" data-act="scan-cancel" ${sc.busy?'disabled':''}>ยกเลิก</button></div>
-     <button class="bt" data-act="scan-save" ${sc.busy?'disabled':''}>${sc.busy?'กำลังบันทึก…':`ยืนยันและบันทึก${SIDE[sc.side]}`}</button>`
+     <button class="bt" data-act="scan-save" ${sc.busy?'disabled':''}>${sc.busy?'กำลังบันทึก…':`ยืนยันและบันทึก${labels[sc.side]}`}</button>`
    :sc.cam?`<div class="scr"><button class="rb" data-act="cam-flip" aria-label="สลับกล้องหน้า/หลัง">${ic('refresh',22)}</button><button class="shut" data-act="shoot" aria-label="ถ่ายภาพ">${ic('camera',28)}</button><button class="rb" data-act="pick-gallery" aria-label="เลือกจากคลังภาพ">${ic('image',22)}</button></div><button class="bt2" data-act="cam-off">ปิดกล้อง</button>`
    :`<button class="bt" data-act="cam-on">${ic('camera',18)} เปิดกล้อง</button><div class="row2"><button class="bt2" data-act="pick-gallery">เลือกจากคลังภาพ</button><button class="bt2" data-act="pick-native">ถ่ายด้วยกล้องเครื่อง</button></div>`;
-  mount(2,`<div class="pn${sc.file?' hasfile':''}"><h3 class="mh"><span>สแกนเอกสาร</span></h3>
-   <div class="scsel"><label for="sd">เอกสาร</label><select id="sd" data-chg="scan-doc" ${sc.file?'disabled':''}><option value="new" ${sc.doc==='new'?'selected':''}>+ เอกสารใหม่</option>${S.docs.map(d=>`<option value="${d.id}" ${sc.doc===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select>
-   ${sc.doc==='new'?`<label for="st">ชื่อเอกสาร</label><input type="text" id="st" maxlength="60" placeholder="เช่น ใบขับขี่ของฉัน" value="${esc(sc.title)}" data-inp="scan-title" ${sc.file?'disabled':''}>`:''}
-   <div class="lb">เลือกด้านที่จะบันทึก</div><div class="seg">${['front','back'].map(s=>`<button data-act="scan-side" data-side="${s}" class="${sc.side===s?'on':''}" ${sc.file?'disabled':''}>${SIDE[s]}</button>`).join('')}</div></div>
-   ${sc.file?`<p class="scsum">${ic('doc',16)}<span><b>${esc(sc.doc==='new'?(sc.title.trim()||'เอกสารใหม่'):(ex?.title||''))}</b> · ${SIDE[sc.side]}</span></p>`:''}
-   <div class="vf mt14${sc.file&&sc.crop?' card':''}">${vf}</div>${ctl}${!sc.file&&!sc.cam&&has?`<div class="lb mt14">ภาพ${SIDE[sc.side]}ที่บันทึกไว้ในเอกสารนี้</div>${slot(ex,sc.side)}`:''}
+  mount(2,`<div class="pn${kind==='birth'?' birth-scan':''}${sc.file?' hasfile':''}"><h3 class="mh"><span>สแกนเอกสาร</span></h3>
+   ${demoOnly?'<small>DocPocket DEMO · ใช้ภาพตัวอย่างเท่านั้น</small>':''}<div class="scsel"><label for="sd">เอกสาร</label><select id="sd" data-chg="scan-doc" ${sc.file?'disabled':''}><option value="new" ${!kind&&sc.doc==='new'?'selected':''}>+ เอกสารใหม่</option>${choices}${S.docs.filter(d=>!demoOnly||!d.demoKind).map(d=>`<option value="${d.id}" ${!kind&&sc.doc===d.id?'selected':''}>${esc(d.title)}</option>`).join('')}</select>
+   ${!kind&&sc.doc==='new'?`<label for="st">ชื่อเอกสาร</label><input type="text" id="st" maxlength="60" placeholder="เช่น ใบขับขี่ของฉัน" value="${esc(sc.title)}" data-inp="scan-title" ${sc.file?'disabled':''}>`:''}
+   ${kind==='birth'?'':`<div class="lb">เลือกด้านที่จะบันทึก</div><div class="seg">${Object.keys(labels).map(s=>`<button data-act="scan-side" data-side="${s}" class="${sc.side===s?'on':''}" ${sc.file?'disabled':''}>${labels[s]}</button>`).join('')}</div>`}</div>
+   ${sc.file?`<p class="scsum">${ic('doc',16)}<span><b>${esc(type?.title||(sc.doc==='new'?(sc.title.trim()||'เอกสารใหม่'):(ex?.title||'')))}</b> · ${labels[sc.side]}</span></p>`:''}
+   <div class="vf mt14${sc.file&&sc.crop?' card':''}">${vf}</div>${ctl}${!sc.file&&!sc.cam&&has&&!kind?`<div class="lb mt14">ภาพ${labels[sc.side]}ที่บันทึกไว้ในเอกสารนี้</div>${slot(ex,sc.side)}`:''}
    <input type="file" id="fg" hidden accept="image/*" data-chg="scan-file"><input type="file" id="fc" hidden accept="image/*" capture="environment" data-chg="scan-file">
    ${S.demo&&!demoOnly?'<p class="nb">โหมด DEMO: ภาพที่เพิ่มจะอยู่ในหน่วยความจำของแท็บนี้เท่านั้น ไม่ถูกอัปโหลดไปที่ใด และหายเมื่อออกจากโหมด DEMO ไม่ควรใช้เอกสารจริง</p>':''}${demoOnly?'':`<p class="nt mt14">รองรับรูปความละเอียดสูง JPG, PNG, WebP (และ HEIC บนอุปกรณ์ที่เปิดได้) ไม่เกิน 100 MB · เก็บไฟล์ต้นฉบับเต็มความละเอียด ไม่บีบอัดซ้ำ</p>`}</div><div class="dfoot">${foot()}</div>`);
   const v=$('#cam');if(v&&sc.stream){v.srcObject=sc.stream;v.play?.().catch(()=>{})}}
@@ -354,6 +401,7 @@ function R4(){
    ${demoOnly?'':`<div class="cd"><h4>เกี่ยวกับ DocPocket</h4><div class="brand sm">${LOGO(44)}<div><b>DocPocket</b><p>กระเป๋าเอกสารส่วนตัว · เวอร์ชัน 1.0</p></div></div><p class="nt tl">${ABOUT}</p>${isMock?'<div class="mockb">โหมดทดสอบ (DEMO): ใช้บัญชีและเอกสารสมมติ ข้อมูลอยู่ในแท็บนี้และหายเมื่อรีเฟรช ไม่มีเซิร์ฟเวอร์จริง อย่าอัปโหลดเอกสารจริง</div>':''}</div>`}</div><div class="dfoot">${foot()}</div>`)}
 const R=[R0,R1,R2,R3,R4];
 function go(i){
+  clearSaved();
   $('#demo-missing[open]')?.close();
   cancelTap();
   if(S.tab===4&&i!==4){keepDraft();S.setOpen=false}
@@ -366,8 +414,12 @@ function rerender(){R[S.tab]()}
 /* ===================== viewer ===================== */
 function openView(id,side){
   const d=docById(id);if(!d)return;if(!d.images.front&&!d.images.back){toast('เอกสารนี้ยังไม่มีภาพ');return}
+  if(demoOnly&&S.hidePv&&!S.rv&&!S.savedKind&&hasLock()){
+    if(L)return;
+    lockShow('verify',{cancel:true,done:()=>{S.rv=true;openView(id,side)}});return
+  }
   if(!side)side=S.flip?'back':'front';
-  S.view={id,side,z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
+  S.view={id,side,single:demoOnly&&d.demoKind==='birth',z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
   if(demoOnly){void w.offsetWidth;setTimeout(()=>w.classList.remove('vnow'),80)}else vAnim(true); // public build: the full view pops up at once, no fade and no grow-from-card movement
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
@@ -378,11 +430,16 @@ function drawView(){
   $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
+  if(demoOnly&&d.demoKind||S.savedKind){
+    $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">DocPocket DEMO</small>');
+    if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร')
+  }
+  if(v.single)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
-  $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>fillCls(el);el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
+  $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
   fitV()}
 function fitV(){const v=S.view,b=$('#vbox'),st=$('#vstage');if(!v||!b||!st)return;
-  const W=st.clientWidth-28,H=st.clientHeight-8,A=856/540,ang=(W<H?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
+  const W=st.clientWidth-28,H=st.clientHeight-8,A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
   b.style.width=bw+'px';b.style.height=bw/A+'px';
   b.style.transform=`translate(${v.tx}px,${v.ty}px) translate(-50%,-50%)${ang?` rotate(${ang}deg)`:''} scale(${v.z})`;
   const l=$('#vzl');if(l)l.textContent=Math.round(v.z*100)+'%'}
@@ -416,7 +473,7 @@ async function camOn(){
   catch(e){toast(e.name==='NotAllowedError'?'ยังไม่ได้อนุญาตให้ใช้กล้อง ใช้ “เลือกจากคลังภาพ” แทนได้':'ไม่พบกล้อง ใช้ “เลือกจากคลังภาพ” แทนได้')}}
 /* frame the photo to the real card shape (85.6x54 mm) by itself: finds the card, rotates a card shot on its side, crops. Nothing is stored in the file: rotation + crop are metadata */
 async function scanFit(sc,auto,force){
-  if(sc.full)sc.crop=null;
+  if(sc.full||sc.kind==='birth')sc.crop=null;
   else try{const bmp=await bitmap(sc.file);let rot=sc.rot||0,pc=previewCanvas(bmp,rot,640),s=smartCrop(pc,force);
     if(auto&&!rot&&s.found&&s.portrait){rot=90;pc=previewCanvas(bmp,rot,640);s=smartCrop(pc)}
     sc.rot=rot;sc.crop=s.crop}catch(e){console.error('auto frame',e);sc.crop=null}
@@ -437,14 +494,28 @@ async function saveScan(){
   sc.busy=true;R2();let created=null,stage='';
   try{const mime=await checkFile(sc.file);let d=isNew?null:docById(sc.doc);
     if(isNew){if(S.docs.length>=LIM)throw new Error(`เก็บเอกสารได้สูงสุด ${LIM} รายการ`);
-      const id=uid(),{error}=await sb.from('documents').insert({id,user_id:S.user.id,title:title.slice(0,60)});if(error)throw error;created=id;d={id,title,images:{}}}
+      const id=uid(),{error}=await sb.from('documents').insert({id,user_id:S.user.id,title:title.slice(0,60),...(demoOnly&&sc.kind?{demoKind:sc.kind}:{})});if(error)throw error;created=id;d={id,title,images:{}}}
     const side=sc.side,path=`${S.user.id}/${d.id}/${side}`,had=!!d.images?.[side];
     stage='up';let r=await sb.storage.from(B).upload(path,sc.file,{contentType:mime,upsert:true,cacheControl:'0'});if(r.error)throw r.error;
     try{r=await sb.storage.from(B).upload(path+'.thumb',await makeThumb(sc.file),{contentType:'image/jpeg',upsert:true,cacheControl:'0'})}catch(e){}
     const row={document_id:d.id,user_id:S.user.id,side,path,mime,size:sc.file.size,rotation:sc.rot||0,crop:sc.crop||null,updated_at:new Date().toISOString()};
     const u=await sb.from('document_images').upsert(row,{onConflict:'document_id,side'});if(u.error)throw u.error;
-    if(!isNew)await sb.from('documents').update({updated_at:row.updated_at}).eq('id',d.id);
+    if(!isNew){
+      const update={updated_at:row.updated_at};
+      if(demoOnly&&sc.kind)update.demoKind=sc.kind;
+      const result=await sb.from('documents').update(update).eq('id',d.id);
+      if(result.error)throw result.error
+    }
     await log(had?'replaced':'uploaded',`${d.title} · ${SIDE[side]}`);
+    if(demoOnly&&sc.kind){
+      const kind=sc.kind;
+      created=null;
+      await loadDocs();
+      clearFile();S.scan=newScan();selectSaved(kind);
+      if(kind==='id'){S.flip=side==='back';S.rv=false;go(0)}
+      else {go(1);A['saved-open']({arg:kind})}
+      toast('บันทึกภาพแล้ว');return
+    }
     clearFile();S.scan=newScan();S.selId=d.id;S.flip=side==='back';await loadDocs();const oth=side==='front'?'back':'front',nd=docById(d.id);if(nd&&!nd.images[oth]){S.scan.doc=d.id;S.scan.side=oth}go(0);toast(nd&&!nd.images[oth]?`บันทึก${SIDE[side]}แล้ว · กดสแกนเพื่อเพิ่ม${SIDE[oth]}ของเอกสารนี้`:`บันทึก${SIDE[side]}แล้ว`)}
   catch(e){if(created){await sb.from('documents').delete().eq('id',created)}sc.busy=false;R2();toast('บันทึกไม่สำเร็จ: '+thErr(e.message))}}
 
@@ -609,7 +680,7 @@ async function lockKey(k){
     else{const f=failed();L.msg=waitLeft()?`รหัสไม่ถูกต้อง ลองใหม่ได้ในอีก ${waitLeft()} วินาที`:`รหัสไม่ถูกต้อง (ผิดแล้ว ${f.n%5||5} จาก 5 ครั้ง)`}
   }catch(e){L.msg='ใช้ฟังก์ชันรหัสล็อกไม่ได้ในเบราว์เซอร์นี้'}
   if(L){L.busy=false;lockDraw()}}
-function lockNow(){if(!hasLock()||L)return;stopCam();closeViewNow();closeEd();closeSheet();S.rv=false;lockShow('unlock',{done:()=>{if(S.tab===0)R0()}});if(S.tab===0)R0()}
+function lockNow(){clearSaved();if(!hasLock()||L)return;stopCam();closeViewNow();closeEd();closeSheet();S.rv=false;lockShow('unlock',{done:()=>{if(S.tab===0)R0()}});if(S.tab===0)R0()}
 function keepDraft(){const v=readPF();if(v)S.draft=v}
 
 /* ===================== document details (your own notes about a document; never shown on the image) ===================== */
@@ -695,6 +766,20 @@ function demoMenu(){sheet(`<h3>โหมด DEMO</h3><p>ใช้สำหรั
 
 /* ===================== actions (event delegation; no inline handlers) ===================== */
 const A={
+  'saved-open'({arg}){
+    if(!demoOnly||S.tab!==1||!Object.hasOwn(savedTypes,arg))return;
+    const open=()=>{if(S.tab===1)showSaved(arg)};
+    if(savedDoc(arg)&&hasLock()&&!S.rv)lockShow('verify',{cancel:true,done:open});
+    else open()
+  },
+  'saved-side':d=>showSaved('id',d.side),
+  'saved-back':clearSaved,
+  'saved-full'({side}){const d=savedDoc(S.savedKind);if(d?.images[side])openView(d.id,side)},
+  'saved-scan'({arg,side}){
+    if(S.scan.busy)return;
+    if(S.scan.file&&!confirm('ยกเลิกภาพที่ยังไม่ได้บันทึกหรือไม่'))return;
+    stopCam();clearFile();S.scan=newScan();selectSaved(arg,side,savedDoc(arg));go(2)
+  },
   'demo-missing'({arg}){
     if(!demoOnly||S.tab!==1)return;
     $('#missing-body').textContent=`ไม่พบข้อมูล${arg}ในระบบ`;
@@ -703,10 +788,10 @@ const A={
   goto:d=>go(+d.arg),flip(){S.flip=!S.flip;$('.card3d')?.classList.toggle('f',S.flip)},
   'doc-prev'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i-1+S.docs.length)%S.docs.length].id;S.flip=false;R0()},
   'doc-next'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i+1)%S.docs.length].id;S.flip=false;R0()},
-  'open-view'(){S.rv=true;const d=curDoc();d?openView(d.id,S.flip?'back':'front'):toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ')},
+  'open-view'(){if(!demoOnly)S.rv=true;const d=curDoc();d?openView(d.id,S.flip?'back':'front'):toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ')},
   view:d=>openView(d.id,d.side),'view-close':closeView,
   'view-rot'(){const v=S.view;if(!v)return;v.o=((v.o||0)-90)%360;v.z=1;v.tx=0;v.ty=0;const b=$('#vbox');if(b){b.style.transition='transform .35s ease';fitV();setTimeout(()=>{b.style.transition=''},380)}},
-  'view-flip'(){const v=S.view;if(!v)return;v.side=v.side==='front'?'back':'front';if(v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back')},
+  'view-flip'(){const v=S.view;if(!v||v.single)return;v.side=v.side==='front'?'back':'front';if(v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back')},
   zoom:d=>{const v=S.view;vZoom(+d.v===0?1:v.z+ +d.v/100)},
   'v-adjust'(){const v=S.view;if(!v)return;if(!docById(v.id).images[v.side])return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);adjustSaved(v.id,v.side)},
   'v-orig'(){const v=S.view;if(v)dlOrig(v.id,v.side)},
@@ -794,7 +879,7 @@ const A={
   'img-del':d=>delImage(d.id,d.side),
   'doc-del-ask':d=>sheet(`<h3>ลบเอกสารทั้งชุด?</h3><p>ภาพด้านหน้า ด้านหลัง และชื่อเอกสารจะถูกลบถาวร กู้คืนไม่ได้</p><button class="bt3" data-act="doc-del" data-id="${d.id}">ลบถาวร</button><button class="bt2" data-act="sheet-close">ยกเลิก</button>`),
   'doc-del':d=>delDoc(d.id),
-  'scan-to'(d){stopCam();clearFile();S.scan={...newScan(),doc:d.doc||'new',side:d.side||'front'};go(2)},
+  'scan-to'(d){const kind=demoOnly&&docById(d.doc)?.demoKind;if(kind)return A['saved-scan']({arg:kind,side:d.side});stopCam();clearFile();S.scan={...newScan(),doc:d.doc||'new',side:d.side||'front'};go(2)},
   'scan-side':d=>{S.scan.side=d.side;R2()},
   'cam-on':camOn,'cam-off'(){stopCam();R2()},'cam-flip'(){S.scan.facing=S.scan.facing==='environment'?'user':'environment';camOn()},shoot,
   'pick-gallery':()=>$('#fg').click(),'pick-native':()=>$('#fc').click(),
@@ -822,7 +907,9 @@ const C={
   'exp-days':t=>{S.expDays=+t.value;sv('dp_expdays',S.expDays);renderHdr()},
   rename:async el=>{const d=docById(el.dataset.id),t=el.value.trim();if(!d)return;if(!t){el.value=d.title;return toast('ชื่อเอกสารต้องไม่ว่าง')}
     const {error}=await sb.from('documents').update({title:t.slice(0,60),updated_at:new Date().toISOString()}).eq('id',d.id);if(error)return toast(error.message);d.title=t.slice(0,60);rerender();toast('เปลี่ยนชื่อแล้ว')},
-  'scan-doc':el=>{S.scan.doc=el.value;const d=docById(el.value);S.scan.side=!d?'front':!d.images.front?'front':!d.images.back?'back':'front';R2()}, // new document starts on the front; an existing one on its missing side
+  'scan-doc':el=>{
+    if(demoOnly&&el.value.startsWith('saved-')){selectSaved(el.value.slice(6));return R2()}
+    S.scan.kind=null;S.scan.title='';S.scan.doc=el.value;const d=docById(el.value);S.scan.side=!d?'front':!d.images.front?'front':!d.images.back?'back':'front';R2()}, // new document starts on the front; an existing one on its missing side
   'scan-file':el=>{const f=el.files[0];el.value='';if(f){stopCam();setFile(f)}},
   avatar:el=>{const f=el.files[0];el.value='';if(f)setAvatar(f)},
   'lock-after':el=>{S.lockAfter=+el.value;sv('dp_lockafter',S.lockAfter)},
@@ -934,9 +1021,9 @@ function backNav(){
   if(pendingTap){cancelTap();return true}
   if(L){if(L.forgot){L.forgot=false;lockDraw()}else if(L.cancel)lockHide();return true}
   if(ED){closeEd();return true}if(S.ap){closeAp();return true}if(S.pi){closeProf();return true}if(S.det){closeDet();return true}if(S.view){closeView();return true}
-  if($('#sh.on')){closeSheet();return true}if(S.tab!==0){go(0);return true}return false}
+  if(S.savedKind){clearSaved();return true}if($('#sh.on')){closeSheet();return true}if(S.tab!==0){go(0);return true}return false}
 // In the public demo, show the wave before navigation and card unlock, not flips or enlargement.
-const tapActions=new Set(['goto','scan-to','reveal','flip','open-view','prof-open','view-flip','doc-open','view']);
+const tapActions=new Set(['saved-open','goto','scan-to','reveal','flip','open-view','prof-open','view-flip','doc-open','view']);
 const demoCardActions=new Set(['flip','open-view','view-flip','view']);
 const TAP_MS=560, DOUBLE_TAP_MS=280;
 let pendingTap=null;
@@ -996,14 +1083,14 @@ function boot(){
   document.addEventListener('keydown',e=>{
     if($('#demo-missing[open]'))return;
     if(L&&!L.forgot){if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('del');else if(e.key==='Escape'&&L.cancel)lockHide();return}
-    if(e.key==='Escape'){if(ED)closeEd();else if(S.ap)closeAp();else if(S.pi)closeProf();else if(S.det)closeDet();else if(S.view)closeView();else closeSheet()}});
+    if(e.key==='Escape'){if(ED)closeEd();else if(S.ap)closeAp();else if(S.pi)closeProf();else if(S.det)closeDet();else if(S.view)closeView();else if(S.savedKind)clearSaved();else closeSheet()}});
   ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>$('#ed').addEventListener(t,edPtr));
   $('#ed').addEventListener('wheel',e=>{if(ED&&e.target.id==='edc'){e.preventDefault();edZoom(ED.z*Math.exp(-e.deltaY*.002))}},{passive:false});
   // privacy blur comes back after the idle period chosen in Settings (same timer as the app lock)
   ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{S.act=Date.now()},{passive:true,capture:true}));S.act=Date.now();
-  setInterval(()=>{if(S.hidePv&&S.rv&&!S.view&&(Date.now()-S.act)/1000>=Math.max(30,S.lockAfter)){S.rv=false;closeProf();if(S.tab===0)R0()}},5000);
+  setInterval(()=>{if(S.savedKind&&!S.view&&(Date.now()-S.act)/1000>=Math.max(30,S.lockAfter))clearSaved();if(S.hidePv&&S.rv&&!S.view&&(Date.now()-S.act)/1000>=Math.max(30,S.lockAfter)){S.rv=false;closeProf();if(S.tab===0)R0()}},5000);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){cancelTap();S.hideAt=Date.now();if(S.hidePv&&S.rv){S.rv=false;closeProf();if(S.tab===0&&!S.view)R0()}if(hasLock())$('#app').classList.add('priv');if(S.tab===2&&S.scan.cam){stopCam();R2()}}
+    if(document.hidden){clearSaved();cancelTap();S.hideAt=Date.now();if(S.hidePv&&S.rv){S.rv=false;closeProf();if(S.tab===0&&!S.view)R0()}if(hasLock())$('#app').classList.add('priv');if(S.tab===2&&S.scan.cam){stopCam();R2()}}
     else{$('#app').classList.remove('priv');if(!demoOnly&&hasLock()&&S.hideAt&&(Date.now()-S.hideAt)/1000>=S.lockAfter)lockNow()}});
   addEventListener('popstate',()=>{if(S.leaving||!S.hs)return;if(backNav()){try{history.pushState({dp:1},'')}catch(e){}}else{S.leaving=true;history.back()}});
   $('#lock').addEventListener('click',e=>{if(e.target.id==='lock'&&L&&L.cancel&&!L.forgot)lockHide()}); // tap the dimmed area to cancel
