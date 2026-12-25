@@ -44,7 +44,7 @@ with sync_playwright() as pw:
             loc('.saved-page').wait_for()
             expect(loc('#lock.on')).to_have_count(0)
             if kind == 'house' and side == 'front':
-                loc('[data-act="saved-full"]').tap()
+                loc('.saved-footer button').tap()
                 expect(loc('#vwr.on')).to_be_visible()
                 expect(loc('#vwr [data-act="scan-to"],#vwr [data-act="view-flip"]')).to_have_count(0)
                 loc('#vwr [data-act="view-close"]').tap()
@@ -53,8 +53,8 @@ with sync_playwright() as pw:
 
     tab(1)
     loc('[data-act="saved-open"][data-arg="birth"]').tap()
-    expect(loc('.saved-page button')).to_be_disabled()
-    expect(loc('.saved-page button')).to_have_count(1)
+    expect(loc('.saved-footer button')).to_be_disabled()
+    expect(loc('.saved-footer button')).to_have_count(1)
     loc('[data-act="saved-back"]').tap()
     upload('id', 'front', 'red')
     upload('id', 'back', 'blue')
@@ -76,8 +76,8 @@ with sync_playwright() as pw:
         expect(loc('.saved-frame small')).to_have_count(0)
         expect(loc('.saved-footer .saved-notice')).to_have_text('DocPocket DEMO')
         expect(loc('#nv')).to_be_hidden()
-        expect(loc('.saved-page button')).to_have_count(1)
-        expect(loc('.saved-page button')).to_have_text('ดูภาพเต็ม')
+        expect(loc('.saved-footer button')).to_have_count(1)
+        expect(loc('.saved-footer button')).to_have_text('ดูภาพเต็ม')
         for label in ['เปลี่ยนภาพ', 'ภาพบน', 'ภาพล่าง', 'เพิ่มภาพ']:
             expect(loc('.saved-page')).not_to_contain_text(label)
         for w,h in [(320,568),(440,956),(402,812)]:
@@ -97,7 +97,14 @@ with sync_playwright() as pw:
             expect(img).to_have_class(re.compile(r'\bok\b'))
             if kind != 'birth':
                 assert abs(img.bounding_box()['width'] - width) < 1
-        loc('[data-act="saved-full"]').tap()
+        if kind == 'house':
+            loc('.saved-frame').last.tap()
+            expect(loc('#vflip')).to_have_class('vflip f')
+            loc('#vwr [data-act="view-close"]').tap()
+        if kind == 'id':
+            loc('.saved-frame').first.tap()
+        else:
+            loc('.saved-footer button').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
         expect(loc('#vwr>.saved-notice')).to_have_text('DocPocket DEMO')
@@ -110,8 +117,10 @@ with sync_playwright() as pw:
             page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
             stage = loc('#vstage').bounding_box()
             caption = loc('#vwr>.saved-notice').bounding_box()
-            assert stage['y'] + stage['height'] <= caption['y']
-            assert caption['y'] + caption['height'] <= h
+            assert caption['y'] + caption['height'] <= stage['y']
+            expect(loc('#nv .ni:visible')).to_have_count(5)
+            expect(loc('#vwr.on')).to_have_css('background-color', 'rgba(0, 0, 0, 0.15)')
+            assert stage['y'] + stage['height'] <= loc('#nv .sb').bounding_box()['y']
         if kind == 'birth':
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
         else:
