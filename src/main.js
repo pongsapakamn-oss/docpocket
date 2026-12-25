@@ -425,7 +425,7 @@ function openView(id,side){
     lockShow('verify',{cancel:true,done:()=>{S.rv=true;openView(id,side)}});return
   }
   if(!side)side=S.flip?'back':'front';
-  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||(S.savedKind!=='house'&&!!(d.images.front&&d.images.back)),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
+  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||(S.savedKind!=='house'&&!!(d.images.front&&d.images.back)),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');if(S.tab===0)applyTheme();fitV();
   if(demoOnly){void w.offsetWidth;setTimeout(()=>w.classList.remove('vnow'),80)}else vAnim(true); // public build: the full view pops up at once, no fade and no grow-from-card movement
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
@@ -478,7 +478,9 @@ function vAnim(open,done){const b=$('#vbox'),f=vFrom(),rm=matchMedia('(prefers-r
 function closeView(){if(!S.view||S.vclosing)return;S.vclosing=true;$('#vwr').classList.add('out');vAnim(false,()=>{S.vclosing=false;$('#vwr').classList.remove('out');closeViewNow()})}
 function closeViewNow(){
   if(S.view&&S.tab===0&&S.view.id===S.selId){const c=$('.card3d');if(c){c.style.transition='none';c.classList.toggle('f',S.flip);void c.offsetWidth;c.style.transition=''}}
-  S.view=null;$('#app').classList.remove('v-open');$('#vwr').classList.remove('on')}
+  const restoreChrome=S.view&&document.documentElement.style.getPropertyValue('--viewer-chrome');
+  S.view=null;$('#app').classList.remove('v-open');$('#vwr').classList.remove('on');
+  if(restoreChrome)applyTheme()}
 async function copyWM(id,side){const v=id?{id,side}:S.view;if(!v)return;const d=docById(v.id),im=d?.images[v.side];if(!im)return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);toast('กำลังสร้างสำเนา…');
   try{const c=await watermarkedCopy(await fetchBlob(im.path),im.rotation,im.crop,WMC());saveBlob(c,`${safeName(d.title)}-${v.side}-${WMC().on?'watermarked':'copy'}.jpg`);
     await log('copy_saved',`${d.title} · ${SIDE[v.side]}`);toast(WMC().on?'บันทึกสำเนาลายน้ำแล้ว (ต้นฉบับไม่ถูกแก้ไข)':'บันทึกสำเนาแล้ว (ลายน้ำปิดอยู่)')}catch(e){toast(e.message)}}
@@ -933,7 +935,14 @@ const C={
   'lock-after':el=>{S.lockAfter=+el.value;sv('dp_lockafter',S.lockAfter)},
   'wm-pos':el=>{S.wm.pos=el.value;sv('dp_wm',S.wm);$$('[data-wm]').forEach(e=>applyWM(e,WMV()))}};
 function applyTheme(){const t=S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;document.documentElement.dataset.theme=t;
-  $('meta[name=theme-color]')?.setAttribute('content',!S.savedKind&&document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
+  const root=document.documentElement;
+  // The native status bar sits outside the viewer's 15% black overlay.
+  const dim=S.tab===0&&S.view;
+  const blue=t==='dark'?'#262c78':'#303891';
+  const chrome=dim?(t==='dark'?'#202566':'#292f7b'):blue;
+  if(dim)root.style.setProperty('--viewer-chrome',chrome);
+  else root.style.removeProperty('--viewer-chrome');
+  $('meta[name=theme-color]')?.setAttribute('content',!S.savedKind&&root.classList.contains('demo-section')?'#ffffff':chrome)}
 function bnRead(){const f=$('#bnf');if(!f)return null;const g=n=>f.elements[n]?.value??'',ln=v=>v.replace(/\r/g,'').split('\n').slice(0,2).join('\n').trim().slice(0,90);
   return{...S.bnEd.b,img:S.bnEd.rm?null:(S.bnEd.b.img||null),url:S.bnEd.rm?null:(S.bnEd.b.url||null),pu:S.bnEd.pu||null,tpl:BTPL[g('tpl')]?g('tpl'):'b1',t1:g('t1').trim().slice(0,40),t2:ln(g('t2')),t3:ln(g('t3')),go:BGO.some(x=>x[0]===+g('go'))?+g('go'):-1}}
 function bnPv(){const b=bnRead(),e=$('#bnpv');if(!b||!e)return;e.className='bn '+bnCls(b);e.innerHTML=bnInner(b);hydrate(e);const w=$('#b3w');if(w)w.hidden=b.tpl!=='b2'}
