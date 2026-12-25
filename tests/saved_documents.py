@@ -129,8 +129,19 @@ with sync_playwright() as pw:
     for _ in range(8):
         loc('#lock .pad [data-k="0"]').tap()
     loc('#v0 [data-act="open-view"]').tap()
-    expect(loc("#vwr.on>.saved-notice")).to_have_css("background-color", "rgba(0, 0, 0, 0)")
-    expect(loc("#nv .sc")).to_be_hidden()
+    expect(loc("#vwr.on")).to_have_css("background-color", "rgba(0, 0, 0, 0.15)")
+    label = loc("#vwr.on>.saved-notice")
+    expect(label).to_have_text("DocPocket DEMO")
+    expect(loc("#nv .ni:visible")).to_have_count(5)
+    for w,h in [(320,568),(812,402),(402,874)]:
+        page.set_viewport_size(dict(width=w,height=h))
+        page.wait_for_function("h => Math.abs(document.querySelector('#app').getBoundingClientRect().height - h) < 1", arg=h)
+        stage = loc("#vstage").bounding_box()
+        badge = label.bounding_box()
+        assert badge["y"] + badge["height"] <= stage["y"]
+        assert stage["y"] + stage["height"] <= loc("#nv .sb").bounding_box()["y"]
+    loc("#vwr").tap(position=dict(x=40,y=800))
+    expect(loc("#vwr.on")).to_be_visible()
     loc('#vwr [data-act="view-close"]').tap()
     expect(loc("#nv .sc")).to_be_visible()
     print("PASS Home viewer")

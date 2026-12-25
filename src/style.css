@@ -751,8 +751,11 @@ html.saved-detail #hdr h1{color:white}
 .saved-footer .saved-notice{margin-bottom:8px}
 #app.v-open .saved-footer{visibility:hidden}
 #vwr>.saved-notice{position:absolute;bottom:calc(12px + var(--sab));left:max(12px,var(--sal));right:max(12px,var(--sar));margin:auto;width:fit-content;color:#172040;font-weight:500}
-#app.v-open:has(#vwr>.saved-notice) #nv .ni{visibility:hidden}
-html[data-theme=dark]:not(.saved-detail) #vwr>.saved-notice{color:white}
+/* Keep the Home navigation in place behind the modal, including the raised scan button. */
+html:not(.saved-detail) #vwr:has(>.saved-notice){background:rgba(0,0,0,.15)}
+html:not(.saved-detail) #vwr:has(>.saved-notice) .vstage{bottom:calc(118px + var(--sab))}
+html:not(.saved-detail) #vwr>.saved-notice{top:calc(22px + var(--sat));bottom:auto;color:white;background:#171d42;padding:5px 10px;border-radius:8px;z-index:3}
+#app.v-open:has(#vwr>.saved-notice) #nv{pointer-events:none}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
 .saved-footer .bt{margin:0;background:var(--app-header);color:white;border-radius:16px;min-height:48px}
 .saved-footer .bt:disabled{opacity:.45}
