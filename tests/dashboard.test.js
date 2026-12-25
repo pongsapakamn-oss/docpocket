@@ -43,7 +43,8 @@ test('private dashboard',async t=>{
     const login=await middleware(new Request(origin+path));
     assert.equal(login.status,200);
     assert.ok(!(await login.text()).includes(password));
-    assert.equal((await post(list,await accessCookie(host))).statusCode,401);
+    for(const action of ['list','activity','disable'])
+      assert.equal((await post({action},await accessCookie(host))).statusCode,401);
     assert.equal((await post(list,'',{'x-panel-path':'/admin'})).statusCode,404);
     assert.equal((await post({action:'login',password},'',{origin:'https://other.invalid'})).statusCode,403);
     assert.equal((await post({action:'login',password:'wrong'})).statusCode,401);

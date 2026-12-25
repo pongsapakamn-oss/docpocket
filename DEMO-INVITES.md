@@ -1,6 +1,6 @@
 # One-time invitations for the DocPocket demo
 
-This feature applies only when both `VITE_DEMO_ONLY=1` and `SITE_LOCK=1` are set on the demo deployment. Keep the existing English confirmation card and use fictional data only. No login or location permission is needed.
+Vercel-hosted demo builds require the invitation lock, including previews. Set `VITE_DEMO_ONLY=1` and `SITE_LOCK=1` explicitly. Local demo builds can still run unlocked. Keep the existing English confirmation card and use fictional data only. No login or location permission is needed.
 
 ## Set up once
 
@@ -9,6 +9,8 @@ This feature applies only when both `VITE_DEMO_ONLY=1` and `SITE_LOCK=1` are set
 3. Open **Deployments → demo preview → ⋯ → Redeploy**. The lock uses a build setting as well as server checks. After any change, redeploy. Vercel's own preview protection can still require team sign-in before an invitation is shown.
 4. After testing, use the same steps for Production only when ready to release. No direct change to main is required for preview testing.
 
+After creating the invites table, apply `supabase/installation-access.sql` once. This adds service-only installation and audit tables, two transactional functions, and hourly retention cleanup using pg_cron. Deploy the locked build only after the migration.
+
 ## Manage invitations from the demo website
 
 The dashboard runs only on a locked demo. In the demo project's Vercel environment variables, add two sensitive server settings, then deploy.
@@ -16,7 +18,7 @@ The dashboard runs only on a locked demo. In the demo project's Vercel environme
 - `ADMIN_PATH` is one URL segment without a slash. Use 12 to 128 letters, digits, underscores or hyphens. URLs can appear in browser history and platform logs.
 - `ADMIN_PASSWORD` is a separate password of 20 to 256 characters. Generate a unique 32-character password in a password manager. Never use a database key or the path as the password. Use separate test credentials for preview deployments.
 
-Open the demo domain followed by a slash and your chosen segment. Sign in, choose how many minutes the recipient has to claim the invitation (1–1440), tap **สร้างลิงก์**, then **คัดลอก**. Send the copied invitation privately. **ยกเลิก** immediately expires an unused invitation. Already-activated browsers retain access; revoking an unused invitation cannot invalidate an existing visitor cookie.
+Open the demo domain followed by a slash and your chosen segment. Sign in, choose how many minutes the recipient has to claim the invitation (1–1440), tap **สร้างลิงก์**, then **คัดลอก**. Send the copied invitation privately. **ยกเลิก** immediately expires an unused invitation. Open **ดูสิทธิ์และประวัติการเข้าถึง** to see recent installations and select **ระงับสิทธิ์** to revoke an installation. Access checks run on launch, foreground return and every five minutes while active. A person with a revoked installation needs a new invitation.
 
 Sign out with **ออกจากระบบ**. The admin cookie expires after 15 minutes and is independent of the visitor cookie. The sign-in retry limit applies per running function instance. To rotate the password, update it in Vercel and redeploy.
 
@@ -25,10 +27,10 @@ Sign out with **ออกจากระบบ**. The admin cookie expires after
 In **SQL Editor → New query**, run [new-demo-invite.sql](supabase/new-demo-invite.sql) once per person. For a preview, replace the production hostname with the exact demo preview hostname, without https:// or a trailing slash. Copy the invitation from the results privately. Do not put it in tickets, screenshots, or logs.
 
 - A new link can be claimed for 15 minutes by default. The admin can choose 1–1440 minutes. Loading the link or showing a chat preview never claims it.
-- On iPhone, tap **Enter DocPocket** in Safari, then add the clean home page to the Home Screen. Newer iOS versions copy login cookies when installing the web app. If the intended app uses separate storage, copy the unused invitation, choose **Install first on iPhone**, add the setup page to Home Screen, open the icon and paste the invitation there instead. Only redeem once.
-- Active visitor cookies last 365 days and renew when a valid cookie has less than 180 days left. Visitor access no longer ends after 15 minutes. The 15-minute admin session is unchanged. A still-valid old visitor cookie is upgraded on the next successful session check; expired or deleted cookies cannot be recovered from a used invitation.
-- The Home Screen launch address and manifest start URL contain no credential. Sharing a shortcut or home page URL only opens the invitation gate in a new browser. Sharing a previously redeemed invitation cannot authorize a second browser. A person who receives an unused link first can still claim it.
-- Browser cookies are not hardware identity. Deleting browser/app data, reinstalling, long inactivity, browser retention policy or changing the server signing secret can require a new invitation. An extracted/copied cookie can act as the same visitor session. The gate does not use GPS or IP tracking.
+- On iPhone, install **before** activating. Copy the invitation, open /setup in Safari, add to Home Screen, launch that icon and paste the invitation. Activating in Safari binds it to Safari storage. The Home Screen app may use separate storage.
+- One successful claim atomically associates the cookie ID with a public key. A valid legacy cookie registers its first key on upgrade. When Safari and the PWA share an old cookie, open the preferred installation first. Other copies may need a fresh invitation. Deleting storage can require reactivation.
+- The private key is stored non-exportable in IndexedDB. This is installation binding, not hardware attestation. A 120-second proof cookie gates the app shell. The app separately verifies a signed challenge before boot. Renewals preserve the installation ID.
+- Security history covers gate requests, claims and checks, including automated requests. Approximate network information is not proof of identity. The app stores only masked networks, city and country when available. The dashboard shows up to 100 recent events in the past 30 days. Cleanup runs hourly. Keys and revocation records persist separately to prevent re-enrollment.
 - A locked build still needs a network connection. Existing copies of a previously public offline build can remain on devices until they reconnect and receive the update. The gate cannot revoke saved files or screenshots.
 
 ## Check before releasing

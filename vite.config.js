@@ -4,7 +4,7 @@ import {fileURLToPath} from 'node:url';
 const r=p=>fileURLToPath(new URL(p,import.meta.url));
 // `npm run build` -> production build with the real Supabase backend (dist/).
 // `npm run build:mock` (tools/build-mock.mjs) -> single-file test build with an in-memory fake backend.
-const locked = process.env.VITE_DEMO_ONLY==='1' && process.env.SITE_LOCK==='1';
+const locked = process.env.VITE_DEMO_ONLY==='1' && (process.env.SITE_LOCK==='1'||process.env.VERCEL==='1'||process.env.VERCEL_ENV==='preview');
 export default defineConfig({
   define:{__DEMO_LOCKED__:JSON.stringify(locked)},
   // An installed PWA must recheck the invite cookie on each locked navigation.

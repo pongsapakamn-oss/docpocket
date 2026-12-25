@@ -15,10 +15,12 @@ ${options.install ? '<meta name="apple-mobile-web-app-capable" content="yes"><me
 <div class="icon ${kind}">${ICONS[kind]}</div>
 <h1>${heading}</h1>
 <p>${text}</p>
-${button ? `<form method="POST"><button type="submit">${button}</button></form>` : ""}
+${button ? `<form data-activate method="POST"><input type="hidden" name="publicKey"><button type="submit">${button}</button></form>` : ""}
 ${options.extra || ""}
+<p class="setup-hint">For security, DocPocket logs access checks with approximate IP-based city, country and masked network for 30 days. No GPS is used.</p>
 <div class="foot">DocPocket · One-time invitation</div>
-</main></body></html>`;
+<p id="activation-error" role="alert"></p>
+<script type="module" src="/installation.js"></script></main></body></html>`;
 
 export const send = (res, status, html) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -31,7 +33,7 @@ export const send = (res, status, html) => {
 export const setupPage = (heading = 'Invitation required', message =
   'An unused invitation is needed to activate DocPocket in this browser or Home Screen app.') =>
   page('warn', heading, message, null, {install:true, extra:`
-    <form method="POST" action="/api/activate">
+    <form data-activate method="POST" action="/api/activate"><input type="hidden" name="publicKey">
       <label for="invitation">Invitation link or code</label>
       <input id="invitation" name="invitation" type="text" required maxlength="512"
         autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your invitation here">

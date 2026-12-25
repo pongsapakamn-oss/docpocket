@@ -40,7 +40,10 @@ export function loginPage() {
 <select aria-label="กรองสถานะ" id="filter"><option value="all">ทั้งหมด</option><option value="active">รอใช้งาน</option><option value="used">ใช้แล้ว</option><option value="expired">หมดอายุหรือยกเลิก</option></select>
 <div id="rows"></div>
 <div id="pager" class="line" hidden><button id="prev">ก่อนหน้า</button><span id="position"></span><button id="next">ถัดไป</button></div>
-</section></div>
+</section>
+<section class="card"><h2>สิทธิ์การติดตั้ง</h2>
+<button id="activity">ดูสิทธิ์และประวัติการเข้าถึง</button>
+<div id="devices"></div><div id="events"></div></section></div>
 <p role="status" id="notice">กำลังตรวจสอบสิทธิ์…</p>
 <dialog id="confirm"><h2>ยกเลิกลิงก์นี้หรือไม่</h2>
 <p>เมื่อยกเลิกแล้ว ผู้รับจะใช้ลิงก์นี้ไม่ได้อีก</p>
