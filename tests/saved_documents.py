@@ -25,6 +25,11 @@ with sync_playwright() as pw:
         loc(f'#nv [data-arg="{index}"]').tap()
         loc(f'#v{index}.on').wait_for()
 
+    def portrait(selector):
+        rect = loc(selector).bounding_box()
+        assert abs(rect['height'] - rect['width'] * 297 / 210) < 1, rect
+        return rect['width']
+
     def upload(kind, side, color):
         if not loc('#v2.on').count():
             tab(2)
@@ -33,14 +38,20 @@ with sync_playwright() as pw:
             loc(f'[data-act="scan-side"][data-side="{side}"]').tap()
         else:
             expect(loc('[data-act="scan-side"]')).to_have_count(0)
+            portrait('.birth-scan .vf')
         data = io.BytesIO()
-        Image.new('RGB', (297, 210) if kind == 'birth' else (856, 540), color).save(data, 'PNG')
+        Image.new('RGB', (210, 297) if kind == 'birth' else (856, 540), color).save(data, 'PNG')
         loc('#fg').set_input_files(dict(name='fake.png', mimeType='image/png', buffer=data.getvalue()))
+        if kind == 'birth':
+            expect(loc('.birth-scan .pv-img')).to_have_css('object-fit', 'contain')
+            scan_width = portrait('.birth-scan .vf')
         loc('[data-act="scan-save"]').tap()
         loc('#v2.on').wait_for(state='hidden')
         if kind != 'id':
             loc('.saved-page').wait_for()
             expect(loc('#lock.on')).to_have_count(0)
+            if kind == 'birth':
+                assert abs(portrait('.saved-page.birth .saved-frame') - scan_width) < 1
             if kind == 'house' and side == 'front':
                 loc('[data-act="saved-full"]').tap()
                 expect(loc('#vwr.on')).to_be_visible()

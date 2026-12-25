@@ -747,13 +747,13 @@ html.saved-detail #hdr h1{color:white}
 .saved-frame{position:relative;width:100%;aspect-ratio:856/540;overflow:hidden;border-radius:16px;background:#eef0fb}
 .saved-frame+.saved-frame{margin-top:14px}
 .saved-frame .pimg{position:absolute;inset:0}
-.saved-page.birth .saved-frame{aspect-ratio:210/297;width:90%;margin:auto;border-radius:6px}
+.saved-page.birth .saved-frame,.birth-scan .vf{aspect-ratio:210/297;width:90%;margin-inline:auto;border-radius:6px}
+.saved-page.birth .saved-frame{margin-block:auto}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
 .saved-footer .bt{margin:0;background:var(--app-header);color:white;border-radius:16px;min-height:48px}
 .saved-footer .bt:disabled{opacity:.45}
 .saved-demo{position:absolute;left:50%;transform:translateX(-50%);color:white;background:var(--app-header);padding:5px 10px;border-radius:14px;white-space:nowrap}
 .birth-scan [data-act="scan-fit"],.birth-scan [data-act="scan-adjust"],.birth-scan .gd{display:none}
-.birth-scan .vf{aspect-ratio:297/210}
 .birth-scan .vf video{object-fit:contain}
 
 /* Match iOS chrome to the profile beneath the Home viewer's black overlay. */
