@@ -154,6 +154,9 @@ test('demo invite gate with a simulated Supabase database', async t => {
   await t.test('lock is optional and only applies to demo builds',async()=>{
     process.env.SITE_LOCK='0';
     assert.equal((await gate('/')).status,200);
+    process.env.VERCEL_ENV='preview';
+    assert.equal((await gate('/')).status,403);
+    delete process.env.VERCEL_ENV;
     process.env.SITE_LOCK='1';
     process.env.VITE_DEMO_ONLY='0';
     assert.equal((await gate('/')).status,200);

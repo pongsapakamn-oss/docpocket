@@ -5,7 +5,7 @@ export const ACCESS_SECONDS = 365 * 24 * 60 * 60;
 export const RENEW_BELOW_MS = 180 * 24 * 60 * 60 * 1000;
 const encoder = new TextEncoder();
 export const isDemo = () => process.env.VITE_DEMO_ONLY === '1';
-export const lockEnabled = () => isDemo() && process.env.SITE_LOCK === '1';
+export const lockEnabled = () => isDemo() && (process.env.SITE_LOCK==='1'||process.env.VERCEL==='1'||process.env.VERCEL_ENV==='preview');
 
 async function cookieKey() {
   const secret = process.env.ACCESS_SECRET;

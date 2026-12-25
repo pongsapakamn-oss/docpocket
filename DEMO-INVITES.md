@@ -1,6 +1,6 @@
 # One-time invitations for the DocPocket demo
 
-This feature applies only when both `VITE_DEMO_ONLY=1` and `SITE_LOCK=1` are set on the demo deployment. Keep the existing English confirmation card and use fictional data only. No login or location permission is needed.
+Vercel-hosted demo builds require the invitation lock, including previews. Set `VITE_DEMO_ONLY=1` and `SITE_LOCK=1` explicitly. Local demo builds can still run unlocked. Keep the existing English confirmation card and use fictional data only. No login or location permission is needed.
 
 ## Set up once
 
