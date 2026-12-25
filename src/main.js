@@ -150,7 +150,14 @@ function renderHdr(){
   if(demoOnly){
     const title={1:'เอกสาร',3:'ประวัติการทำรายการ'}[S.tab];
     document.documentElement.classList.toggle('demo-section',!!title);
+    document.documentElement.classList.toggle('saved-detail',!!S.savedKind);
     applyTheme();
+    if(S.savedKind){
+      $('#hdr').innerHTML=`<div class="saved-heading">
+        <button data-act="saved-back" aria-label="กลับไปรายการเอกสาร">${ic('chev',24)}</button>
+        <h1>เอกสาร</h1><small>DocPocket<br>DEMO</small></div>`;
+      return
+    }
     if(title){
       $('#hdr').innerHTML=`<h1>${title}</h1>`;
       return
@@ -219,9 +226,9 @@ const SDOC=[[['si_person','c-nv','บัตรประจำตัวประ�
 const SHIS=[['5 กรกฎาคม พ.ศ. 2569','ระบบตัวอย่างบริการบัญชี มีการร้องขอให้ท่านยืนยันตัวตน'],['13 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน'],['9 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน'],['7 มีนาคม พ.ศ. 2569','ระบบตัวอย่างสำหรับสมัครเข้าศึกษา มีการร้องขอให้ท่านยืนยันตัวตน']];
 // The demo stores a stable type on each local record, independent of editable titles.
 const savedTypes={
-  id:{title:'บัตรประจำตัวประชาชน',labels:SIDE},
-  house:{title:'ทะเบียนบ้าน',labels:{front:'ภาพบน',back:'ภาพล่าง'}},
-  birth:{title:'สูติบัตร',labels:{front:'เอกสาร'}}
+  id:{title:'บัตรประจำตัวประชาชน',subtitle:'ข้อมูลหน้าบัตร รูปภาพ ชื่อ นามสกุล วันที่หมดอายุ',labels:SIDE},
+  house:{title:'ทะเบียนบ้าน',subtitle:'ข้อมูลทะเบียนบ้าน',labels:{front:'ภาพบน',back:'ภาพล่าง'}},
+  birth:{title:'สูติบัตร',subtitle:'แบบรับรองรายการทะเบียนคนเกิด',labels:{front:'เอกสาร'}}
 };
 function savedDoc(kind){
   const typed=S.docs.find(d=>d.demoKind===kind);
@@ -233,30 +240,28 @@ function selectSaved(kind,side,existing){
   Object.assign(S.scan,{kind,doc:d?.id||'new',title:savedTypes[kind].title,
     side:side||(kind!=='birth'&&d?.images.front&&!d.images.back?'back':'front')});
 }
-function showSaved(kind,side){
+function showSaved(kind){
   const d=savedDoc(kind),type=savedTypes[kind];
-  const sides=kind==='house'?['front','back']:[side||(d?.images.back&&!d.images.front?'back':'front')];
-  const panels=sides.map(key=>{
-    const has=d?.images[key],label=type.labels[key];
-    return `<section class="saved-panel">
-      <div class="saved-tools"><b>${label}</b>
-        <button data-act="saved-scan" data-arg="${kind}" data-side="${key}">${has?'เปลี่ยนภาพ':'เพิ่มภาพ'}</button></div>
-      ${has?`<div class="saved-frame"><img class="pimg" alt="${type.title} ${label}" data-img="${d.id}:${key}"><div class="wmo" data-wm></div></div>
-        <button class="bt" data-act="saved-full" data-side="${key}">ดูภาพเต็ม</button>`
-        :`<button class="saved-frame" data-act="saved-scan" data-arg="${kind}" data-side="${key}">${ic('camera',28)} สแกนหรือเลือกภาพ</button>`}
-    </section>`
-  }).join('');
+  const first=d?.images.front?'front':'back';
+  const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
+  const panels=sides.map(key=>`<div class="saved-frame">
+    <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
+    <div class="wmo" data-wm></div></div>`).join('');
   S.savedKind=kind;
-  mount(1,`<div class="pn sdoc saved-page ${kind}">
-    <button class="saved-back" data-act="saved-back">‹ กลับ</button>
-    <h2>${type.title}</h2><small>DocPocket DEMO · ภาพที่บันทึกในเครื่อง</small>
-    ${kind==='id'?`<div class="seg">${Object.keys(SIDE).map(key=>`<button class="${sides[0]===key?'on':''}" data-act="saved-side" data-side="${key}">${SIDE[key]}</button>`).join('')}</div>`:''}
-    ${panels}</div>`);
+  renderHdr();
+  mount(1,`<div class="saved-page ${kind}">
+    <div class="saved-content">
+      <h2>เอกสาร${type.title}</h2><p>${type.subtitle}</p>
+      ${panels||'<p class="saved-empty">ยังไม่มีภาพเอกสาร</p>'}
+    </div>
+    <div class="saved-footer"><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
+  </div>`);
   $('#v1').scrollTop=0
 }
 function clearSaved(){
   if(!S.savedKind)return;
   S.savedKind=null;
+  renderHdr();
   closeViewNow();
   R1()
 }
@@ -419,14 +424,14 @@ function openView(id,side){
     lockShow('verify',{cancel:true,done:()=>{S.rv=true;openView(id,side)}});return
   }
   if(!side)side=S.flip?'back':'front';
-  S.view={id,side,single:demoOnly&&d.demoKind==='birth',z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
+  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||!!(d.images.front&&d.images.back),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
   if(demoOnly){void w.offsetWidth;setTimeout(()=>w.classList.remove('vnow'),80)}else vAnim(true); // public build: the full view pops up at once, no fade and no grow-from-card movement
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
    with a back button, a flip button and a real 3D flip between the two independent images. */
 function drawView(){
   const v=S.view,d=docById(v.id);
-  const face=s=>{const im=d.images[s];return `<div class="vfc${s==='back'?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
+  const face=s=>{const im=d.images[s];if(S.savedKind&&!im)return '';return `<div class="vfc${s==='back'?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
   $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
@@ -434,7 +439,7 @@ function drawView(){
     $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">DocPocket DEMO</small>');
     if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร')
   }
-  if(v.single)$('#vwr [data-act="view-flip"]').remove();
+  if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
   $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
   fitV()}
@@ -510,6 +515,8 @@ async function saveScan(){
     if(demoOnly&&sc.kind){
       const kind=sc.kind;
       created=null;
+      // Returning directly to Documents permits an immediate reload.
+      await demoSb.flushDemoState();
       await loadDocs();
       clearFile();S.scan=newScan();selectSaved(kind);
       if(kind==='id'){S.flip=side==='back';S.rv=false;go(0)}
@@ -768,14 +775,11 @@ function demoMenu(){sheet(`<h3>โหมด DEMO</h3><p>ใช้สำหรั
 const A={
   'saved-open'({arg}){
     if(!demoOnly||S.tab!==1||!Object.hasOwn(savedTypes,arg))return;
-    const open=()=>{if(S.tab===1)showSaved(arg)};
-    if(savedDoc(arg)&&hasLock()&&!S.rv)lockShow('verify',{cancel:true,done:open});
-    else open()
+    showSaved(arg)
   },
-  'saved-side':d=>showSaved('id',d.side),
   'saved-back':clearSaved,
   'saved-full'({side}){const d=savedDoc(S.savedKind);if(d?.images[side])openView(d.id,side)},
-  'saved-scan'({arg,side}){
+  'scan-typed'({arg,side}){
     if(S.scan.busy)return;
     if(S.scan.file&&!confirm('ยกเลิกภาพที่ยังไม่ได้บันทึกหรือไม่'))return;
     stopCam();clearFile();S.scan=newScan();selectSaved(arg,side,savedDoc(arg));go(2)
@@ -791,7 +795,7 @@ const A={
   'open-view'(){if(!demoOnly)S.rv=true;const d=curDoc();d?openView(d.id,S.flip?'back':'front'):toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ')},
   view:d=>openView(d.id,d.side),'view-close':closeView,
   'view-rot'(){const v=S.view;if(!v)return;v.o=((v.o||0)-90)%360;v.z=1;v.tx=0;v.ty=0;const b=$('#vbox');if(b){b.style.transition='transform .35s ease';fitV();setTimeout(()=>{b.style.transition=''},380)}},
-  'view-flip'(){const v=S.view;if(!v||v.single)return;v.side=v.side==='front'?'back':'front';if(v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back')},
+  'view-flip'(){const v=S.view;if(!v||v.single||!v.canFlip)return;v.side=v.side==='front'?'back':'front';if(!S.savedKind&&v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back')},
   zoom:d=>{const v=S.view;vZoom(+d.v===0?1:v.z+ +d.v/100)},
   'v-adjust'(){const v=S.view;if(!v)return;if(!docById(v.id).images[v.side])return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);adjustSaved(v.id,v.side)},
   'v-orig'(){const v=S.view;if(v)dlOrig(v.id,v.side)},
@@ -879,7 +883,7 @@ const A={
   'img-del':d=>delImage(d.id,d.side),
   'doc-del-ask':d=>sheet(`<h3>ลบเอกสารทั้งชุด?</h3><p>ภาพด้านหน้า ด้านหลัง และชื่อเอกสารจะถูกลบถาวร กู้คืนไม่ได้</p><button class="bt3" data-act="doc-del" data-id="${d.id}">ลบถาวร</button><button class="bt2" data-act="sheet-close">ยกเลิก</button>`),
   'doc-del':d=>delDoc(d.id),
-  'scan-to'(d){const kind=demoOnly&&docById(d.doc)?.demoKind;if(kind)return A['saved-scan']({arg:kind,side:d.side});stopCam();clearFile();S.scan={...newScan(),doc:d.doc||'new',side:d.side||'front'};go(2)},
+  'scan-to'(d){const kind=demoOnly&&docById(d.doc)?.demoKind;if(kind)return A['scan-typed']({arg:kind,side:d.side});stopCam();clearFile();S.scan={...newScan(),doc:d.doc||'new',side:d.side||'front'};go(2)},
   'scan-side':d=>{S.scan.side=d.side;R2()},
   'cam-on':camOn,'cam-off'(){stopCam();R2()},'cam-flip'(){S.scan.facing=S.scan.facing==='environment'?'user':'environment';camOn()},shoot,
   'pick-gallery':()=>$('#fg').click(),'pick-native':()=>$('#fc').click(),
@@ -915,7 +919,7 @@ const C={
   'lock-after':el=>{S.lockAfter=+el.value;sv('dp_lockafter',S.lockAfter)},
   'wm-pos':el=>{S.wm.pos=el.value;sv('dp_wm',S.wm);$$('[data-wm]').forEach(e=>applyWM(e,WMV()))}};
 function applyTheme(){const t=S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;document.documentElement.dataset.theme=t;
-  $('meta[name=theme-color]')?.setAttribute('content',document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
+  $('meta[name=theme-color]')?.setAttribute('content',S.savedKind?'#202858':document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
 function bnRead(){const f=$('#bnf');if(!f)return null;const g=n=>f.elements[n]?.value??'',ln=v=>v.replace(/\r/g,'').split('\n').slice(0,2).join('\n').trim().slice(0,90);
   return{...S.bnEd.b,img:S.bnEd.rm?null:(S.bnEd.b.img||null),url:S.bnEd.rm?null:(S.bnEd.b.url||null),pu:S.bnEd.pu||null,tpl:BTPL[g('tpl')]?g('tpl'):'b1',t1:g('t1').trim().slice(0,40),t2:ln(g('t2')),t3:ln(g('t3')),go:BGO.some(x=>x[0]===+g('go'))?+g('go'):-1}}
 function bnPv(){const b=bnRead(),e=$('#bnpv');if(!b||!e)return;e.className='bn '+bnCls(b);e.innerHTML=bnInner(b);hydrate(e);const w=$('#b3w');if(w)w.hidden=b.tpl!=='b2'}

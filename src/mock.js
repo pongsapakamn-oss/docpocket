@@ -10,7 +10,13 @@ const bad=m=>({message:m});
 let PERSIST=false,saveT=0;
 const IDB=()=>new Promise((res,rej)=>{const r=indexedDB.open('dp_demo',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('meta');d.createObjectStore('files')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const idb=async(store,mode,fn)=>{const d=await IDB();return new Promise((res,rej)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>{d.close();res(q&&q.result)};t.onerror=t.onabort=()=>{d.close();rej(t.error)}})};
-const saveState=()=>{if(!PERSIST)return;clearTimeout(saveT);saveT=setTimeout(()=>{const u=session&&USERS.find(x=>x.id===session.user.id);idb('meta','readwrite',s=>s.put({v:1,m:2,DB,AID,MFA,user:u||null},'state')).catch(()=>{})},250)};
+async function flushDemoState(){
+  if(!PERSIST)return;
+  clearTimeout(saveT);
+  const u=session&&USERS.find(x=>x.id===session.user.id);
+  await idb('meta','readwrite',s=>s.put({v:1,m:2,DB,AID,MFA,user:u||null},'state'))
+}
+const saveState=()=>{if(!PERSIST)return;clearTimeout(saveT);saveT=setTimeout(()=>flushDemoState().catch(()=>{}),250)};
 const putFile=(p,b)=>{if(PERSIST)idb('files','readwrite',s=>s.put(b,p)).catch(()=>{})};
 const delFile=p=>{if(PERSIST)idb('files','readwrite',s=>s.delete(p)).catch(()=>{})};
 const getFile=async p=>FILES.get(p)||(PERSIST?await idb('files','readonly',s=>s.get(p)).catch(()=>null):null)||null;
@@ -46,6 +52,7 @@ function from(t){
   return b}
 const hasMfa=()=>!!MFA[session?.user.id]?.verified;
 export const sb={
+  flushDemoState,
   from,
   auth:{
     getSession:async()=>({data:{session}}),
