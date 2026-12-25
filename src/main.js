@@ -347,10 +347,77 @@ function openView(id,side){
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
    with a back button, a flip button and a real 3D flip between the two independent images. */
+function canShare(){
+  return !demoOnly && !S.demo && !isMock && configured && !!S.user;
+}
+function shareImage(){
+  const view=S.view;
+  if(!canShare()||!view)return;
+  const {id,side}=view;
+  if(!docById(id)?.images[side])return toast('ยังไม่มีภาพ'+SIDE[side]);
+  const dialog=document.createElement('dialog');
+  dialog.id='share-image';
+  dialog.setAttribute('aria-labelledby','share-title');
+  dialog.innerHTML=`<h3 id="share-title">แชร์ภาพ${SIDE[side]}</h3>
+    <p>ผู้ที่มีลิงก์เปิดภาพต้นฉบับได้หนึ่งครั้งโดยไม่ต้องเข้าสู่ระบบ ภาพจะไม่ถูกครอบตัดหรือใส่ลายน้ำ</p>
+    <form><label for="share-minutes">อายุลิงก์ (นาที)</label>
+      <input id="share-minutes" type="number" inputmode="numeric" min="1" max="1440" required value="15">
+      <small>กำหนดได้ตั้งแต่ 1 ถึง 1,440 นาที (24 ชั่วโมง)</small>
+      <button type="submit" class="bt">สร้างลิงก์</button>
+    </form>
+    <div id="share-result" hidden>
+      <label for="share-url">ลิงก์สำหรับเปิดภาพ</label>
+      <input type="text" id="share-url" readonly dir="ltr" autocomplete="off">
+      <p id="share-expiry"></p>
+      <button type="button" class="bt" id="share-copy">คัดลอกลิงก์</button>
+    </div>
+    <p role="status" id="share-message"></p>
+    <button type="button" class="bt2" id="share-close">ปิด</button>`;
+  $('#vwr').append(dialog);
+  const form=$('form',dialog),submit=$('[type=submit]',form),url=$('#share-url',dialog);
+  const message=$('#share-message',dialog),controller=new AbortController();
+  $('#share-close',dialog).onclick=()=>dialog.close();
+  dialog.onclose=()=>{controller.abort();dialog.remove()};
+  $('#share-copy',dialog).onclick=async()=>{
+    try{await navigator.clipboard.writeText(url.value);message.textContent='คัดลอกลิงก์แล้ว'}
+    catch{url.focus();url.select();message.textContent='เลือกลิงก์ไว้แล้ว กดคัดลอกด้วยตนเอง'}
+  };
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(submit.disabled||!canShare()||view!==S.view)return;
+    const minutes=$('#share-minutes',dialog).valueAsNumber;
+    submit.disabled=true;
+    message.textContent='กำลังสร้างลิงก์…';
+    try{
+      const {data:{session}}=await sb.auth.getSession();
+      if(!session?.access_token||session.user.id!==S.user?.id){
+        message.textContent='กรุณาเข้าสู่ระบบอีกครั้ง';return
+      }
+      const response=await fetch('/api/create-link',{
+        method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
+        body:JSON.stringify({documentId:id,side,minutes}),signal:controller.signal,redirect:'error'
+      });
+      if(!response.ok){
+        message.textContent=({401:'กรุณาเข้าสู่ระบบอีกครั้ง',403:'สิทธิ์เข้าใช้งานหมดอายุ กรุณาเปิดลิงก์เชิญใหม่',404:'ไม่พบภาพนี้'})[response.status]||'สร้างลิงก์ไม่สำเร็จ กรุณาลองใหม่';
+        return
+      }
+      const result=await response.json();
+      if(!dialog.open||!canShare()||view!==S.view)return;
+      url.value=result.link;
+      $('#share-expiry',dialog).textContent='หมดอายุ '+fmtDT(result.expiresAt,S.era)+' น. (เวลาของอุปกรณ์นี้)';
+      form.hidden=true;
+      $('#share-result',dialog).hidden=false;
+      message.textContent='หลังเปิดลิงก์ ที่อยู่ของภาพจะใช้ได้อีก 60 วินาที ผู้รับสามารถบันทึกภาพได้';
+      $('#share-copy',dialog).focus()
+    }catch{message.textContent='สร้างลิงก์ไม่สำเร็จ กรุณาลองใหม่'}
+    finally{submit.disabled=false}
+  };
+  dialog.showModal()
+}
 function drawView(){
   const v=S.view,d=docById(v.id);
   const face=s=>{const im=d.images[s];return `<div class="vfc${s==='back'?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
-  $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
+  $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button>${canShare()?`<button class="share-open" data-act="share-image" ${d.images[v.side]?'':'hidden'}>แชร์ภาพ</button>`:''}<button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
@@ -376,6 +443,7 @@ function vAnim(open,done){const b=$('#vbox'),f=vFrom(),rm=matchMedia('(prefers-r
   setTimeout(()=>{b.style.transition='';done?.()},460)}
 function closeView(){if(!S.view||S.vclosing)return;S.vclosing=true;$('#vwr').classList.add('out');vAnim(false,()=>{S.vclosing=false;$('#vwr').classList.remove('out');closeViewNow()})}
 function closeViewNow(){
+  $('#share-image[open]')?.close();
   if(S.view&&S.tab===0&&S.view.id===S.selId){const c=$('.card3d');if(c){c.style.transition='none';c.classList.toggle('f',S.flip);void c.offsetWidth;c.style.transition=''}}
   S.view=null;$('#app').classList.remove('v-open');$('#vwr').classList.remove('on')}
 async function copyWM(id,side){const v=id?{id,side}:S.view;if(!v)return;const d=docById(v.id),im=d?.images[v.side];if(!im)return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);toast('กำลังสร้างสำเนา…');
@@ -674,9 +742,11 @@ const A={
   'doc-prev'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i-1+S.docs.length)%S.docs.length].id;S.flip=false;R0()},
   'doc-next'(){const i=S.docs.findIndex(d=>d.id===S.selId);S.selId=S.docs[(i+1)%S.docs.length].id;S.flip=false;R0()},
   'open-view'(){S.rv=true;const d=curDoc();d?openView(d.id,S.flip?'back':'front'):toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ')},
+  'share-image':shareImage,
   view:d=>openView(d.id,d.side),'view-close':closeView,
   'view-rot'(){const v=S.view;if(!v)return;v.o=((v.o||0)-90)%360;v.z=1;v.tx=0;v.ty=0;const b=$('#vbox');if(b){b.style.transition='transform .35s ease';fitV();setTimeout(()=>{b.style.transition=''},380)}},
-  'view-flip'(){const v=S.view;if(!v)return;v.side=v.side==='front'?'back':'front';if(v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back')},
+  'view-flip'(){const v=S.view;if(!v)return;v.side=v.side==='front'?'back':'front';if(v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back');
+    const share=$('#vwr .share-open');if(share)share.hidden=!docById(v.id)?.images[v.side]},
   zoom:d=>{const v=S.view;vZoom(+d.v===0?1:v.z+ +d.v/100)},
   'v-adjust'(){const v=S.view;if(!v)return;if(!docById(v.id).images[v.side])return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);adjustSaved(v.id,v.side)},
   'v-orig'(){const v=S.view;if(v)dlOrig(v.id,v.side)},
@@ -901,6 +971,7 @@ async function afterAuth(fresh){
    One extra history entry is kept as a sentinel; at Home with nothing open, Back leaves the app as usual. */
 function initBack(){if(S.hs)return;S.hs=1;try{history.replaceState({dp:0},'');history.pushState({dp:1},'')}catch(e){}}
 function backNav(){
+  const share=$('#share-image[open]');if(share){share.close();return true}
   if(pendingTap){cancelTap();return true}
   if(L){if(L.forgot){L.forgot=false;lockDraw()}else if(L.cancel)lockHide();return true}
   if(ED){closeEd();return true}if(S.ap){closeAp();return true}if(S.pi){closeProf();return true}if(S.det){closeDet();return true}if(S.view){closeView();return true}
@@ -957,6 +1028,7 @@ function boot(){
   document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.type!=='submit'||b.dataset.act)return;const f=b.closest('[data-form]');if(!f)return;e.preventDefault();runForm(f)});
   document.addEventListener('keydown',e=>{
     if(L&&!L.forgot){if(/^\d$/.test(e.key))lockKey(e.key);else if(e.key==='Backspace')lockKey('del');else if(e.key==='Escape'&&L.cancel)lockHide();return}
+    if(e.key==='Escape'&&$('#share-image[open]'))return;
     if(e.key==='Escape'){if(ED)closeEd();else if(S.ap)closeAp();else if(S.pi)closeProf();else if(S.det)closeDet();else if(S.view)closeView();else closeSheet()}});
   ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>$('#ed').addEventListener(t,edPtr));
   $('#ed').addEventListener('wheel',e=>{if(ED&&e.target.id==='edc'){e.preventDefault();edZoom(ED.z*Math.exp(-e.deltaY*.002))}},{passive:false});
@@ -964,7 +1036,7 @@ function boot(){
   ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,()=>{S.act=Date.now()},{passive:true,capture:true}));S.act=Date.now();
   setInterval(()=>{if(S.hidePv&&S.rv&&!S.view&&(Date.now()-S.act)/1000>=Math.max(30,S.lockAfter)){S.rv=false;closeProf();if(S.tab===0)R0()}},5000);
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){cancelTap();S.hideAt=Date.now();if(S.hidePv&&S.rv){S.rv=false;closeProf();if(S.tab===0&&!S.view)R0()}if(hasLock())$('#app').classList.add('priv');if(S.tab===2&&S.scan.cam){stopCam();R2()}}
+    if(document.hidden){$('#share-image[open]')?.close();cancelTap();S.hideAt=Date.now();if(S.hidePv&&S.rv){S.rv=false;closeProf();if(S.tab===0&&!S.view)R0()}if(hasLock())$('#app').classList.add('priv');if(S.tab===2&&S.scan.cam){stopCam();R2()}}
     else{$('#app').classList.remove('priv');if(!demoOnly&&hasLock()&&S.hideAt&&(Date.now()-S.hideAt)/1000>=S.lockAfter)lockNow()}});
   addEventListener('popstate',()=>{if(S.leaving||!S.hs)return;if(backNav()){try{history.pushState({dp:1},'')}catch(e){}}else{S.leaving=true;history.back()}});
   $('#lock').addEventListener('click',e=>{if(e.target.id==='lock'&&L&&L.cancel&&!L.forgot)lockHide()}); // tap the dimmed area to cancel

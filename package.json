@@ -10,14 +10,16 @@
   "build": "vite build",
   "build:mock": "node tools/build-mock.mjs",
   "preview": "vite preview",
-  "build:spy": "node tools/build-spy.mjs"
+  "build:spy": "node tools/build-spy.mjs",
+  "test": "node --test tests/links.test.js"
  },
  "dependencies": {
   "@fontsource/prompt": "^5.1.0",
-  "@supabase/supabase-js": "^2.45.0"
+  "@supabase/supabase-js": "^2.45.0",
+  "@vercel/functions": "^3.0.0"
  },
  "devDependencies": {
-  "vite": "^5.4.0",
-  "esbuild": "^0.24.0"
+  "esbuild": "^0.24.0",
+  "vite": "^5.4.0"
  }
 }
