@@ -4,7 +4,7 @@ function notice(text){
   el('notice').textContent=text;
   if(text)noticeTimer=setTimeout(()=>{el('notice').textContent=''},5000);
 }
-const date=new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short'});
+const date=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
 const when=value=>date.format(new Date(value));
 const link=code=>location.origin+'/api/invite/'+encodeURIComponent(code);
 const names={active:'รอใช้งาน',used:'ใช้แล้ว',expired:'หมดอายุ / ยกเลิก'};
@@ -23,6 +23,7 @@ function reset(message=''){
   el('panel').hidden=el('logout').hidden=true;
   el('login').hidden=false;
   el('rows').replaceChildren();
+  el('devices').replaceChildren();el('events').replaceChildren();
   clearResult();
   el('password').value='';
   el('filter').value='all';
@@ -163,3 +164,36 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!el('panel').hidden)refresh();
 });
 refresh(true);
+
+el('activity').onclick=async()=>{
+  try{
+    const {devices,events}=await api('activity');
+    if(el('panel').hidden)return;
+    el('devices').replaceChildren(item('p','แสดง 100 รายการล่าสุด · เวลาไทย'));
+    for(const d of devices){
+      const row=item('article',''),info=item('div','');
+      info.append(item('b',d.id.slice(0,8)),item('small','ลงทะเบียน '+when(d.enrolled_at)),
+        item('small','ล่าสุด '+when(d.last_seen)));
+      row.append(info);
+      if(d.revoked_at)row.append(item('small','ระงับแล้ว'));
+      else{
+        const btn=item('button','ระงับสิทธิ์','danger');
+        btn.onclick=async()=>{
+          if(!window.confirm('ระงับสิทธิ์ '+d.id.slice(0,8)+' หรือไม่? ต้องใช้ลิงก์ใหม่เพื่อกลับเข้าใช้'))return;
+          try{await api('disable',{id:d.id});await el('activity').onclick()}catch(e){error(e)}
+        };
+        row.append(btn);
+      }
+      el('devices').append(row);
+    }
+    const labels={gate:'พบหน้าขอสิทธิ์',claimed:'ใช้ลิงก์',rejected:'ลิงก์ใช้ไม่ได้',enrolled:'ลงทะเบียน',verified:'ตรวจสอบผ่าน',blocked:'ปฏิเสธสิทธิ์'};
+    el('events').replaceChildren(item('h2','ประวัติการเข้าถึง'),item('p','ตำแหน่งโดยประมาณจาก IP · ย้อนหลัง 30 วัน · สูงสุด 100 รายการ'));
+    for(const e of events){
+      const row=item('article',''),info=item('div','');
+      info.append(item('b',[labels[e.event],e.installation?.slice(0,8)].filter(Boolean).join(' · ')),
+        item('small',when(e.happened_at)),item('small',[e.city,e.country,e.network].filter(Boolean).join(' · ')||'ไม่ทราบตำแหน่ง'));
+      row.append(info);
+      el('events').append(row);
+    }
+  }catch(e){error(e)}
+};

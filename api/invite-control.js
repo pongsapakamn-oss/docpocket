@@ -73,6 +73,23 @@ export default async function handler(req,res) {
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
     });
     const now=new Date().toISOString();
+    if(action==='activity'){
+      const [devices,events]=await Promise.all([
+        db.from('dp_installations').select('id,enrolled_at,last_seen,revoked_at').eq('site_host',host).order('last_seen',{ascending:false}).limit(100),
+        db.from('dp_events').select('event,installation,happened_at,city,country,network').eq('site_host',host)
+          .gt('happened_at',new Date(Date.now()-30*86400000).toISOString()).order('happened_at',{ascending:false}).limit(100)
+      ]);
+      if(devices.error||events.error)throw Error();
+      return res.status(200).json({devices:devices.data,events:events.data});
+    }
+    if(action==='disable'){
+      const id=req.body.id;
+      if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return res.status(400).end();
+      const result=await db.from('dp_installations').update({revoked_at:now})
+        .eq('site_host',host).eq('id',id).is('revoked_at',null).select('id').maybeSingle();
+      if(result.error)throw result.error;
+      return res.status(result.data?200:409).json({ok:!!result.data});
+    }
     if(action==='create'){
       if(!Number.isInteger(minutes) || minutes<1 || minutes>1440) return res.status(400).end();
       const code=randomBytes(24).toString('hex');

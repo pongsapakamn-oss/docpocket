@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { accessCookie } from './access.js';
+import {record} from './monitor.js';
+import { accessCookie,visitorId } from './access.js';
 import { setupPage, send } from './card.js';
 
 export const codePattern = /^[a-zA-Z0-9_-]{20,128}$/;
@@ -36,6 +37,13 @@ export async function claim(req, res, code) {
     'This invitation has expired, was used already or belongs to another site. Ask for a new link.'));
   if (!sameOrigin(req)) return res.status(403).end();
   if (typeof code !== 'string' || !codePattern.test(code)) return expired();
+  const key=typeof req.body==='string'?new URLSearchParams(req.body).get('publicKey'):req.body?.publicKey;
+  try {
+    if(typeof key!=='string'||key.length!==88)throw Error();
+    await crypto.subtle.importKey('raw',Buffer.from(key,'base64'),{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+  } catch {
+    return send(res,400,setupPage('Activation requires storage','Open the latest setup page and paste your unused invitation.'));
+  }
   try {
     const host = req.headers.host;
     // Finish signing before claiming the invitation so configuration errors do not spend it.
@@ -43,12 +51,10 @@ export async function claim(req, res, code) {
     const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession:false, autoRefreshToken:false, detectSessionInUrl:false }
     });
-    const now = new Date().toISOString();
-    const {data,error} = await db.from('invites').update({used_at:now})
-      .eq('code',code).eq('site_host',host).is('used_at',null).gt('expires_at',now)
-      .select('used_at').maybeSingle();
+    const {data,error} = await db.rpc('dp_claim',{p_host:host,p_code:code,p_id:visitorId(cookie),p_key:key});
     if (error) throw new Error('Invitation lookup unavailable');
-    if (!data) return expired();
+    await record(req.headers,host,data?'claimed':'rejected',data?visitorId(cookie):null);
+    if (data!==true) return expired();
     res.setHeader('Set-Cookie',cookie);
     res.setHeader('Location','/');
     return res.status(303).end();

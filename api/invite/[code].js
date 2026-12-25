@@ -17,8 +17,8 @@ export default async function handler(req,res) {
       }
     } catch { /* Without valid access the visitor still needs an invitation. */ }
     // Link previews never claim an invitation.
-    return send(res,200,page('ok','You’re invited to DocPocket',
-      'This link can activate access once. Open it on the phone you want to use. After entering, add the home page to your Home Screen in Safari.',
+    return send(res,200,page('ok','DocPocket invitation',
+      'Only unused invitations can activate this browser. On iPhone, install first and paste the invitation in the Home Screen app.',
       'Enter DocPocket',{extra:`<a class="setup-link" href="/setup">Install first on iPhone</a>
       <p class="setup-hint">If the Home Screen app has a separate browser storage, copy this unused link and install first. Open the new icon, then paste the link to activate it. Do not redeem the link in two browsers.</p>`}));
   }
