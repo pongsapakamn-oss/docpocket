@@ -9,7 +9,18 @@ This feature applies only when both `VITE_DEMO_ONLY=1` and `SITE_LOCK=1` are set
 3. Open **Deployments → demo preview → ⋯ → Redeploy**. The lock uses a build setting as well as server checks. After any change, redeploy. Vercel's own preview protection can still require team sign-in before an invitation is shown.
 4. After testing, use the same steps for Production only when ready to release. No direct change to main is required for preview testing.
 
-## Make a link
+## Manage invitations from the demo website
+
+The dashboard runs only on a locked demo. In the demo project's Vercel environment variables, add two sensitive server settings, then deploy.
+
+- `ADMIN_PATH` is one URL segment without a slash. Use 12 to 128 letters, digits, underscores or hyphens. URLs can appear in browser history and platform logs.
+- `ADMIN_PASSWORD` is a separate password of 20 to 256 characters. Generate a unique 32-character password in a password manager. Never use a database key or the path as the password. Use separate test credentials for preview deployments.
+
+Open the demo domain followed by a slash and your chosen segment. Sign in, choose how many minutes the recipient has to claim the invitation (1–1440), tap **สร้างลิงก์**, then **คัดลอก**. Send the copied invitation privately. **ยกเลิก** immediately expires an unused invitation. Existing visitor sessions continue until their own expiry.
+
+Sign out with **ออกจากระบบ**. The admin cookie expires after 15 minutes and is independent of the visitor cookie. The sign-in retry limit applies per running function instance. To rotate the password, update it in Vercel and redeploy.
+
+## Make a link with SQL
 
 In **SQL Editor → New query**, run [new-demo-invite.sql](supabase/new-demo-invite.sql) once per person. For a preview, replace the production hostname with the exact demo preview hostname, without https:// or a trailing slash. Copy the invitation from the results privately. Do not put it in tickets, screenshots, or logs.
 

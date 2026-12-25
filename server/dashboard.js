@@ -1,0 +1,54 @@
+// The path is a private deployment setting, never a credential.
+export function dashboardPath() {
+  const value = process.env.ADMIN_PATH;
+  if (!value || !/^[a-zA-Z0-9_-]{12,128}$/.test(value)) return null;
+  return '/' + value;
+}
+
+export function loginPage() {
+  return new Response(`<!doctype html>
+<html lang="th"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>จัดการลิงก์เชิญ · DocPocket</title>
+<link rel="stylesheet" href="/invite-panel.css">
+<script src="/invite-panel.js" defer></script>
+</head><body>
+<header><div class="wrap"><strong><svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+<path d="M5 4h15l7 7v17H5zM19 4v8h8M10 17h12M10 22h7" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>DocPocket</strong><button id="logout" hidden>ออกจากระบบ</button></div></header>
+<main class="wrap">
+<form id="login" class="card" hidden>
+<h1>เข้าสู่ระบบผู้ดูแล</h1>
+<p>ใช้รหัสผ่านผู้ดูแลเพื่อจัดการลิงก์เชิญ</p>
+<label for="password">รหัสผ่านผู้ดูแล</label>
+<input id="password" type="password" autocomplete="current-password" required maxlength="256">
+<button class="primary">เข้าสู่ระบบ</button></form>
+<div id="panel" hidden>
+<h1>จัดการลิงก์เชิญ</h1>
+<p>หนึ่งลิงก์ใช้ได้ครั้งเดียว เบราว์เซอร์แรกที่กดเข้าใช้งานจะได้รับสิทธิ์ 15 นาที</p>
+<section class="card create">
+<h2>สร้างลิงก์ใหม่</h2>
+<form id="generate"><label for="minutes">เวลาที่ให้ผู้รับกดเข้าใช้งาน (นาที)</label>
+<div class="line"><input type="number" min="1" max="1440" value="15" id="minutes" required>
+<button class="primary">+ สร้างลิงก์</button></div></form>
+<div id="result" hidden><label for="link">ลิงก์เชิญส่วนตัว</label>
+<div class="line"><input id="link" dir="ltr" readonly><button id="copy">คัดลอก</button></div>
+<p id="deadline"></p></div></section>
+<section class="card">
+<div class="line"><h2>รายการลิงก์</h2><button id="refresh">รีเฟรช</button></div>
+<select aria-label="กรองสถานะ" id="filter"><option value="all">ทั้งหมด</option><option value="active">รอใช้งาน</option><option value="used">ใช้แล้ว</option><option value="expired">หมดอายุหรือยกเลิก</option></select>
+<div id="rows"></div>
+<div id="pager" class="line" hidden><button id="prev">ก่อนหน้า</button><span id="position"></span><button id="next">ถัดไป</button></div>
+</section></div>
+<p role="status" id="notice">กำลังตรวจสอบสิทธิ์…</p>
+<dialog id="confirm"><h2>ยกเลิกลิงก์นี้หรือไม่</h2>
+<p>เมื่อยกเลิกแล้ว ผู้รับจะใช้ลิงก์นี้ไม่ได้อีก</p>
+<form method="dialog" class="line"><button value="no">กลับ</button><button class="danger" value="yes">ยกเลิกลิงก์</button></form></dialog>
+</main></body></html>`, {headers: {
+    'Content-Type':'text/html; charset=utf-8',
+    'Cache-Control':'private, no-store',
+    'Referrer-Policy':'no-referrer',
+    'X-Robots-Tag':'noindex, nofollow, noarchive'
+  }});
+}
