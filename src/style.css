@@ -743,19 +743,20 @@ html.saved-detail #hdr h1{color:white}
 .saved-content h2{font-size:19px;line-height:1.45;margin:0}
 .saved-content p{font-size:13px;color:#596783;margin:5px 0 18px}
 .saved-content .saved-empty{padding:40px 8px;background:#eef0fb;border-radius:14px}
-.saved-frame{position:relative;width:100%;aspect-ratio:856/540;overflow:hidden;border-radius:16px;background:#eef0fb}
+.saved-frame{display:block;padding:0;border:0;position:relative;width:100%;aspect-ratio:856/540;overflow:hidden;border-radius:16px;background:#eef0fb}
 .saved-frame+.saved-frame{margin-top:14px}
 .saved-frame .pimg{position:absolute;inset:0}
 .saved-page.birth .saved-frame{aspect-ratio:210/297;width:90%;margin:auto;border-radius:6px}
 .saved-notice{display:block;text-align:center;font-size:12px;line-height:1.5;color:#475571}
 .saved-footer .saved-notice{margin-bottom:8px}
 #app.v-open .saved-footer{visibility:hidden}
-#vwr>.saved-notice{position:absolute;bottom:calc(12px + var(--sab));left:max(12px,var(--sal));right:max(12px,var(--sar));margin:auto;width:fit-content;color:#172040;font-weight:500}
-/* Keep the Home navigation in place behind the modal, including the raised scan button. */
-html:not(.saved-detail) #vwr:has(>.saved-notice){background:rgba(0,0,0,.15)}
-html:not(.saved-detail) #vwr:has(>.saved-notice) .vstage{bottom:calc(118px + var(--sab))}
-html:not(.saved-detail) #vwr>.saved-notice{top:calc(22px + var(--sat));bottom:auto;color:white;background:#171d42;padding:5px 10px;border-radius:8px;z-index:3}
+/* The overlay intercepts touches while the existing tab bar stays in view. */
+#vwr:has(>.saved-notice){background:rgba(0,0,0,.15)}
+#vwr:has(>.saved-notice) .vstage{bottom:calc(118px + var(--sab))}
+#vwr:has(>.saved-notice) .vt{background:var(--app-header)}
+#vwr>.saved-notice{position:absolute;top:calc(27px + var(--sat));left:0;right:0;margin:auto;width:fit-content;color:white;font-weight:500;z-index:4;pointer-events:none}
 #app.v-open:has(#vwr>.saved-notice) #nv{pointer-events:none}
+.saved-detail #app.v-open #nv{display:flex;position:absolute;bottom:0;left:0;right:0}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
 .saved-footer .bt{margin:0;background:var(--app-header);color:white;border-radius:16px;min-height:48px}
 .saved-footer .bt:disabled{opacity:.45}

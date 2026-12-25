@@ -244,9 +244,9 @@ function showSaved(kind){
   const d=savedDoc(kind),type=savedTypes[kind];
   const first=d?.images.front?'front':'back';
   const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
-  const panels=sides.map(key=>`<div class="saved-frame">
+  const panels=sides.map(key=>`<button type="button" class="saved-frame" data-act="saved-full" data-side="${key}" aria-label="ดูภาพเต็ม ${type.title} ${SIDE[key]}">
     <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
-    <div class="wmo" data-wm></div></div>`).join('');
+    <span class="wmo" data-wm></span></button>`).join('');
   S.savedKind=kind;
   renderHdr();
   mount(1,`<div class="saved-page ${kind}">
