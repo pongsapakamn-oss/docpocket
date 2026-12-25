@@ -750,23 +750,26 @@ html.saved-detail #hdr h1{color:white}
 .saved-notice{display:block;text-align:center;font-size:12px;line-height:1.5;color:#475571}
 .saved-footer .saved-notice{margin-bottom:8px}
 #app.v-open .saved-footer{visibility:hidden}
-/* The overlay intercepts touches while the existing tab bar stays in view. */
-#vwr:has(.viewer-profile){background:rgba(0,0,0,.15)}
-#vwr:has(.viewer-profile) .vstage{bottom:calc(118px + var(--sab))}
-#vwr:has(.viewer-profile) .vt{background:var(--app-header)}
-#vwr .viewer-profile{flex:1;min-width:0}
-.viewer-profile .hrow{gap:6px;white-space:nowrap}
-.viewer-mode{color:white;font-size:12px;font-weight:600}
-#vwr:has(.viewer-profile) .vt{gap:8px;padding-bottom:8px}
-@media(max-width:374px){
-  #vwr:has(.viewer-profile) .vt{padding-inline:10px;gap:5px}
-  #vwr .viewer-profile{gap:6px}
-  .viewer-profile .avb{flex-basis:30px;width:30px;height:30px}
-  .viewer-profile .hrow{gap:4px;font-size:11px}
-  .viewer-profile .badge{padding-inline:3px}
-  .viewer-profile .hname{font-size:13px}
+/* Transparent popup over the original layout. Only the controls and image
+   belong to the viewer; the application profile and tabs stay underneath. */
+#vwr:has(.viewer-mode){background:rgba(0,0,0,.15)}
+#vwr:has(.viewer-mode) .vt{
+  top:var(--viewer-controls-top,calc(var(--sat) + 66px));
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px;
+  padding:0 max(12px,var(--sal),var(--sar));gap:8px;background:transparent
 }
-#app.v-open:has(#vwr>.saved-notice) #nv{pointer-events:none}
+#vwr .vt [data-act="view-close"]{grid-column:1}
+#vwr .vt [data-act="view-flip"]{grid-column:3}
+#vwr .vt .viewer-mode{
+  grid-column:2;text-align:center;justify-self:center;
+  color:white;background:#18233f;border-radius:6px;padding:4px 8px;
+  font-size:12px;line-height:1.35;font-weight:600
+}
+#vwr:has(.viewer-mode) .vstage{
+  top:var(--viewer-stage-top,calc(var(--sat) + 118px));
+  bottom:var(--viewer-stage-bottom,calc(118px + var(--sab)))
+}
+#app.v-open:has(#vwr .viewer-mode) #nv{pointer-events:none}
 .saved-detail #app.v-open #nv{display:flex;position:absolute;bottom:0;left:0;right:0}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
 .saved-footer .bt{margin:0;background:var(--app-header);color:white;border-radius:16px;min-height:48px}

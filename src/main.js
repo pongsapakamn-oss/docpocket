@@ -424,33 +424,40 @@ function openView(id,side){
     lockShow('verify',{cancel:true,done:()=>{S.rv=true;openView(id,side)}});return
   }
   if(!side)side=S.flip?'back':'front';
-  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||!!(d.images.front&&d.images.back),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
+  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||(S.savedKind!=='house'&&!!(d.images.front&&d.images.back)),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
   if(demoOnly){void w.offsetWidth;setTimeout(()=>w.classList.remove('vnow'),80)}else vAnim(true); // public build: the full view pops up at once, no fade and no grow-from-card movement
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
    with a back button, a flip button and a real 3D flip between the two independent images. */
 function drawView(){
   const v=S.view,d=docById(v.id);
-  const face=s=>{const im=d.images[s];if(S.savedKind&&!im)return '';return `<div class="vfc${s==='back'?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
-  $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
-   <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
-`;
+  const face=(s,reverse=false)=>{const im=d.images[s];if(S.savedKind&&!im)return '';return `<div class="vfc${reverse?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
+  const preview=S.savedKind==='house'?face(v.side):
+    `<div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back',true)}</div>`;
   const personal=configured&&!demoOnly&&!isMock&&!S.demo&&!!S.user?.id;
-  if(demoOnly||personal)$('#vwr .vt').insertAdjacentHTML('afterbegin',`
-    <div class="hi viewer-profile">
-      <span class="avb"><img src="${esc(avSrc())}" alt=""></span>
-      <div class="hmid">
-        <div class="hrow"><span>${personal?'DocPocket':'สวัสดี'}</span><span class="badge">ONLINE</span>${personal?'':'<span class="viewer-mode">โหมดสาธิต</span>'}</div>
-        <div class="hname">คุณ ${esc(dname())}</div>
-      </div>
-    </div>`);
-  if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร');
+  $('#vwr').innerHTML=`<div class="vt">
+    <button class="zc" data-act="view-close" aria-label="กลับ">${ic('chev',26).replace('<svg','<svg class="rv"')}</button>
+    <span class="viewer-mode">${personal?'สำเนาเอกสารส่วนตัว':'DocPocket · โหมดสาธิต'}</span>
+    <button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button>
+   </div>
+   <div class="vstage" id="vstage"><div class="vbox" id="vbox">${preview}<div class="wmo" data-wm></div></div></div>`;
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
   $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
   fitV()}
 function fitV(){const v=S.view,b=$('#vbox'),st=$('#vstage');if(!v||!b||!st)return;
-  const W=st.clientWidth-28,H=st.clientHeight-8,A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
+  // The existing header and tab bar remain behind the popup. Measure their
+  // visible controls so the viewer does not cover them on smaller screens.
+  const overlay=$('#vwr'),bounds=overlay.getBoundingClientRect();
+  const header=$('#hdr .hi')||$('#hdr .saved-heading')||$('#hdr h1')||$('#hdr');
+  const nav=$('#nv'),scan=$('#nv .sb');
+  const headerEnd=header.getBoundingClientRect().bottom-bounds.top;
+  const top=Math.max(0,headerEnd+6);
+  const navTop=nav.getBoundingClientRect().height?Math.min(nav.getBoundingClientRect().top,scan.getBoundingClientRect().top):bounds.bottom;
+  overlay.style.setProperty('--viewer-controls-top',top+'px');
+  overlay.style.setProperty('--viewer-stage-top',(top+$('#vwr .vt').getBoundingClientRect().height+6)+'px');
+  overlay.style.setProperty('--viewer-stage-bottom',Math.max(0,bounds.bottom-navTop+6)+'px');
+  const W=Math.max(1,st.clientWidth-28),H=Math.max(1,st.clientHeight-8),A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
   b.style.width=bw+'px';b.style.height=bw/A+'px';
   b.style.transform=`translate(${v.tx}px,${v.ty}px) translate(-50%,-50%)${ang?` rotate(${ang}deg)`:''} scale(${v.z})`;
   const l=$('#vzl');if(l)l.textContent=Math.round(v.z*100)+'%'}
