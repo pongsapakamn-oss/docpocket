@@ -15,8 +15,37 @@ function clearResult(){
   el('link').value='';
   el('deadline').textContent='';
 }
+let editing, view='links', activityRequest=0;
+function switchView(next){
+  view=next;
+  for(const btn of el('views').children){
+    btn.setAttribute('aria-pressed',String(btn.dataset.view===next));
+    el(btn.dataset.view).hidden=btn.dataset.view!==next;
+  }
+  if(next!=='links')activity();
+}
+for(const btn of el('views').children)btn.onclick=()=>switchView(btn.dataset.view);
+el('cancel').onclick=()=>el('editor').close();
+el('edit').onsubmit=async e=>{
+  e.preventDefault();
+  const {suffix,until}=editing;
+  try{
+    await api('note',{suffix,until,note:el('note').value});
+    el('editor').close();
+    notice('บันทึกแล้ว');
+    if(!el('panel').hidden)await refresh();
+  }catch(e){
+    if(e.status===401)return reset('กรุณาเข้าสู่ระบบอีกครั้ง');
+    window.alert('บันทึกไม่ได้ กรุณารีเฟรชแล้วลองอีกครั้ง');
+  }
+};
 function reset(message=''){
   ++current;
+  ++activityRequest;
+  switchView('links');
+  editing=null;
+  el('editor').close();
+  el('recipient').value=el('note').value=el('total').textContent='';
   clearTimeout(timer);
   pending=null;
   el('confirm').close();
@@ -68,7 +97,14 @@ function item(tag,text,cls=''){
 function render(row){
   const line=item('article',''), info=item('div','');
   const badge=item('span',names[row.status],row.status);
-  info.append(badge,item('b','…'+row.suffix),
+  const edit=item('button',row.note||'+ เพิ่มชื่อผู้รับ','edit');
+  edit.setAttribute('aria-label','แก้ไขชื่อผู้รับ '+(row.note||row.suffix));
+  edit.onclick=()=>{
+    editing=row;
+    el('note').value=row.note;
+    el('editor').showModal();
+  };
+  info.append(edit,badge,item('b','…'+row.suffix),
     item('small',(row.used?'เปิดเมื่อ ':'หมดอายุ ')+when(row.used||row.until)+' น.'));
   line.append(info);
   if(row.code){
@@ -93,6 +129,7 @@ async function refresh(initial=false){
     if(page && page>=data.pages){page=Math.max(data.pages-1,0);return refresh()}
     el('login').hidden=true;
     el('panel').hidden=el('logout').hidden=false;
+    el('total').textContent=data.count+' รายการ';
     el('rows').replaceChildren(...data.rows.map(render));
     if(!data.rows.length)el('rows').append(item('p','ยังไม่มีลิงก์ในรายการนี้','empty'));
     el('pager').hidden=data.pages<2;
@@ -133,8 +170,10 @@ el('generate').onsubmit=async e=>{
   button.disabled=true;
   clearResult();
   try{
-    const data=await api('create',{minutes:el('minutes').valueAsNumber});
+    const data=await api('create',{minutes:el('minutes').valueAsNumber,note:el('recipient').value});
     if(el('panel').hidden)return;
+    switchView('links');
+    el('recipient').value='';
     show(data.code,data.expires_at);
     page=0;
     el('filter').value='active';
@@ -155,7 +194,7 @@ el('confirm').onclose=async()=>{
   if(!el('panel').hidden)await refresh();
 };
 el('filter').onchange=()=>{page=0;refresh()};
-el('refresh').onclick=()=>{notice('');clearResult();refresh()};
+el('refresh').onclick=()=>{notice('');refresh();if(view!=='links')activity()};
 el('prev').onclick=()=>{page--;refresh()};
 el('next').onclick=()=>{page++;refresh()};
 window.addEventListener('pagehide',()=>reset());
@@ -165,11 +204,13 @@ document.addEventListener('visibilitychange',()=>{
 });
 refresh(true);
 
-el('activity').onclick=async()=>{
+async function activity(){
+  const request=++activityRequest;
+  el(view).replaceChildren(item('p','กำลังโหลด…'));
   try{
     const {devices,events}=await api('activity');
-    if(el('panel').hidden)return;
-    el('devices').replaceChildren(item('p','แสดง 100 รายการล่าสุด · เวลาไทย'));
+    if(request!==activityRequest||el('panel').hidden)return;
+    el('devices').replaceChildren(item('h2','สิทธิ์การติดตั้ง'),item('p',devices.length?'ล่าสุด '+devices.length+' รายการ':'ยังไม่มีการติดตั้ง'));
     for(const d of devices){
       const row=item('article',''),info=item('div','');
       info.append(item('b',d.id.slice(0,8)),item('small','ลงทะเบียน '+when(d.enrolled_at)),
@@ -180,7 +221,7 @@ el('activity').onclick=async()=>{
         const btn=item('button','ระงับสิทธิ์','danger');
         btn.onclick=async()=>{
           if(!window.confirm('ระงับสิทธิ์ '+d.id.slice(0,8)+' หรือไม่? ต้องใช้ลิงก์ใหม่เพื่อกลับเข้าใช้'))return;
-          try{await api('disable',{id:d.id});await el('activity').onclick()}catch(e){error(e)}
+          try{await api('disable',{id:d.id});if(view==='devices')await activity()}catch(e){error(e)}
         };
         row.append(btn);
       }
@@ -188,12 +229,21 @@ el('activity').onclick=async()=>{
     }
     const labels={gate:'พบหน้าขอสิทธิ์',claimed:'ใช้ลิงก์',rejected:'ลิงก์ใช้ไม่ได้',enrolled:'ลงทะเบียน',verified:'ตรวจสอบผ่าน',blocked:'ปฏิเสธสิทธิ์'};
     el('events').replaceChildren(item('h2','ประวัติการเข้าถึง'),item('p','ตำแหน่งโดยประมาณจาก IP · ย้อนหลัง 30 วัน · สูงสุด 100 รายการ'));
+    if(!events.length)el('events').append(item('p','ยังไม่มีประวัติ'));
     for(const e of events){
       const row=item('article',''),info=item('div','');
       info.append(item('b',[labels[e.event],e.installation?.slice(0,8)].filter(Boolean).join(' · ')),
-        item('small',when(e.happened_at)),item('small',[e.city,e.country,e.network].filter(Boolean).join(' · ')||'ไม่ทราบตำแหน่ง'));
+        item('small',when(e.happened_at)),item('small',[e.city,e.country].filter(Boolean).join(' · ')||'ไม่ทราบตำแหน่ง'));
       row.append(info);
+      if(e.network){
+        const masked=e.network.endsWith('.x')||e.network.includes('/');
+        row.append(item('code',(masked?'เครือข่าย ':'IP ')+e.network));
+      }
       el('events').append(row);
     }
-  }catch(e){error(e)}
-};
+  }catch(e){
+    if(request!==activityRequest)return;
+    if(view!=='links')el(view).replaceChildren(item('p','โหลดข้อมูลไม่ได้ กรุณารีเฟรช'));
+    error(e);
+  }
+}

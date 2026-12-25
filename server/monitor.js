@@ -1,4 +1,4 @@
-// Do not persist request URLs, invitation codes or full addresses.
+// Do not persist request URLs, invitation codes or full addresses on routine requests.
 export function networkInfo(headers) {
   const read = key => headers.get ? headers.get(key) : headers[key];
   let city = null;
@@ -11,12 +11,14 @@ export function networkInfo(headers) {
   return {city,country,network};
 }
 
-export async function record(headers,host,event,installation=null) {
+export async function record(headers,host,event,installation=null,activationIP=null) {
+  const info=networkInfo(headers);
+  if(event==='claimed' && installation && activationIP)info.network=activationIP;
   try {
     const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
     await fetch(process.env.SUPABASE_URL+'/rest/v1/dp_events',{
       method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
-      body:JSON.stringify({site_host:host,event,installation,...networkInfo(headers)}),
+      body:JSON.stringify({site_host:host,event,installation,...info}),
       signal:AbortSignal.timeout(1800)
     });
   } catch { /* Monitoring failures never authorize or prevent a claim. */ }
