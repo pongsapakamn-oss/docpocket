@@ -18,6 +18,7 @@ with sync_playwright() as pw:
     page.goto(url)
     loc('#app.rdy').wait_for()
     loc('#v0 .card3d').wait_for()
+    expect(loc('#v0 .dfoot')).to_have_text(notice)
     home_color = loc('#hdr').evaluate('(el) => getComputedStyle(el).backgroundColor')
     theme_color = loc('meta[name=theme-color]').get_attribute('content')
     width = loc('#v0 .card3d').bounding_box()['width']
@@ -47,6 +48,7 @@ with sync_playwright() as pw:
                 expect(loc('#vwr.on')).to_be_visible()
                 expect(loc('#vwr [data-act="scan-to"],#vwr [data-act="view-flip"]')).to_have_count(0)
                 loc('#vwr [data-act="view-close"]').tap()
+            expect(loc('.saved-footer')).to_be_visible()
             loc('[data-act="saved-back"]').tap()
 
     tab(1)
@@ -72,7 +74,7 @@ with sync_playwright() as pw:
         expect(loc('meta[name=theme-color]')).to_have_attribute('content', theme_color)
         expect(loc('#hdr')).to_have_text('เอกสาร')
         expect(loc('.saved-frame small')).to_have_count(0)
-        expect(loc('.saved-footer .saved-notice')).to_have_text(notice)
+        expect(loc('.saved-footer .saved-notice')).to_have_text('DocPocket DEMO')
         expect(loc('#nv')).to_be_hidden()
         expect(loc('.saved-page button')).to_have_count(1)
         expect(loc('.saved-page button')).to_have_text('ดูภาพเต็ม')
@@ -98,7 +100,9 @@ with sync_playwright() as pw:
         loc('[data-act="saved-full"]').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
-        expect(loc('#vwr>.saved-notice')).to_have_text(notice)
+        expect(loc('#vwr>.saved-notice')).to_have_text('DocPocket DEMO')
+        expect(loc('.saved-footer')).to_be_hidden()
+        expect(loc('#vwr>.saved-notice')).to_be_visible()
         expect(loc('#vwr .vt small')).to_have_count(0)
         for w,h in [(320,568),(812,402),(402,812)]:
             page.set_viewport_size(dict(width=w,height=h))
@@ -113,6 +117,7 @@ with sync_playwright() as pw:
             loc('#vwr [data-act="view-flip"]').tap()
             expect(loc('#vflip')).to_have_class('vflip f')
         loc('#vwr [data-act="view-close"]').tap()
+        expect(loc('.saved-footer')).to_be_visible()
         loc('[data-act="saved-back"]').tap()
         expect(loc('#nv')).to_be_visible()
         expect(loc('#hdr')).to_have_css('background-color', 'rgb(255, 255, 255)')
