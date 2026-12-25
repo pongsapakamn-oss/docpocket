@@ -19,6 +19,10 @@ with sync_playwright() as pw:
     loc('#app.rdy').wait_for()
     loc('#v0 .card3d').wait_for()
     home_color = loc('#hdr').evaluate('(el) => getComputedStyle(el).backgroundColor')
+    expect(loc('#v0 .demo-disclaimer')).to_have_text(notice)
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    expect(loc('#v0 .demo-disclaimer')).to_have_css('color', 'rgb(255, 255, 255)')
+    page.evaluate("document.documentElement.dataset.theme = 'light'")
     theme_color = loc('meta[name=theme-color]').get_attribute('content')
     width = loc('#v0 .card3d').bounding_box()['width']
 
