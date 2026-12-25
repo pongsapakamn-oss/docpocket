@@ -214,3 +214,23 @@ Pinch-zoom and double-tap zoom of the page are switched off (`viewport` tag with
 
 ### Bottom menu icons (Nov 2026)
 Lighter outline icons (stroke 1.9, 31px) and 12px labels; the home icon is a house with a keyhole door and the scan button has four dots inside its corner brackets (own drawings in `src/main.js`: `nhome`, `nscan`). The earlier icons are still used elsewhere (service sheet, scan screen).
+
+### iPhone Home Screen layout
+
+The installed app uses the visible web viewport, with safe-area padding for the
+home indicator. The opaque system status bar reserves its own space above the
+app. A screen can contain system-controlled areas that are outside the web
+viewport, so the app never adds the difference between screen and viewport
+heights to its layout.
+
+After a deployment that changes the status bar metadata, close the installed
+app and open the current site in Safari. Add it to the Home Screen again if the
+existing installation retains old launch settings. A new invitation may be
+required for the new browser session.
+
+Device acceptance checks: launch from the Home Screen, inspect each of the five
+tabs, scroll the content, open and close the keyboard, background and restore
+the app. The navigation bar should reach the bottom of the usable viewport and
+its controls should stay above the home indicator. The Settings footer diagnostic
+(five taps) shows the viewport and navigation measurements without changing them.
+Test both a small iPhone and an iPhone 16 Pro / Pro Max on actual iOS.
