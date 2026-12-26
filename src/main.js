@@ -246,6 +246,7 @@ function showSaved(kind){
   const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
   const panels=sides.map(key=>`<div class="saved-frame">
     <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
+    <div class="wmo" data-wm></div><small class="saved-caption">ภาพสาธิต</small></div>`).join('');
   S.savedKind=kind;
   renderHdr();
   mount(1,`<div class="saved-page ${kind}">
