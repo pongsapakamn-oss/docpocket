@@ -50,6 +50,7 @@ header{margin-bottom:20px}
 header .wrap{height:60px}
 .card{padding:clamp(14px,3vw,22px);margin:12px 0;border-radius:16px}
 #generate{display:grid;grid-template-columns:1fr 150px auto;gap:12px;align-items:end}
+#generate .lifetime{margin:0;align-self:end;line-height:1.4;padding-block:10px;font-size:14px}
 #generate label{margin:0;min-width:0}
 #generate input{margin-top:6px;font-size:16px;font-weight:400}
 #views{display:flex;gap:4px}

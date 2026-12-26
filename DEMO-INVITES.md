@@ -9,7 +9,7 @@ Vercel-hosted demo builds require the invitation lock, including previews. Set `
 3. Open **Deployments → demo preview → ⋯ → Redeploy**. The lock uses a build setting as well as server checks. After any change, redeploy. Vercel's own preview protection can still require team sign-in before an invitation is shown.
 4. After testing, use the same steps for Production only when ready to release. No direct change to main is required for preview testing.
 
-After creating the invites table, apply `supabase/installation-access.sql` once. This adds service-only installation and audit tables, two transactional functions, and hourly retention cleanup using pg_cron. Deploy the locked build only after the migration.
+After creating the invites table, apply `supabase/installation-access.sql` once. This adds service-only installation and audit tables, two transactional functions, and hourly retention cleanup using pg_cron. Then apply `supabase/invite-deadline.sql` once to cap new production invitations at 60 seconds. Deploy the locked build only after the migration.
 
 ## Manage invitations from the demo website
 
@@ -18,7 +18,7 @@ The dashboard runs only on a locked demo. In the demo project's Vercel environme
 - `ADMIN_PATH` is one URL segment without a slash. Use 12 to 128 letters, digits, underscores or hyphens. URLs can appear in browser history and platform logs.
 - `ADMIN_PASSWORD` is a separate password of 20 to 256 characters. Generate a unique 32-character password in a password manager. Never use a database key or the path as the password. Use separate test credentials for preview deployments.
 
-Open the demo domain followed by a slash and your chosen segment. Sign in, choose how many minutes the recipient has to claim the invitation (1–1440), tap **สร้างลิงก์**, then **คัดลอก**. Send the copied invitation privately. **ยกเลิก** immediately expires an unused invitation. Open **ดูสิทธิ์และประวัติการเข้าถึง** to see recent installations and select **ระงับสิทธิ์** to revoke an installation. Access checks run on launch, foreground return and every five minutes while active. A person with a revoked installation needs a new invitation.
+Open the demo domain followed by a slash and your chosen segment. Sign in, optionally enter a recipient note, tap **สร้างลิงก์**, then **คัดลอก**. Send the copied invitation privately. **ยกเลิก** immediately expires an unused invitation. Open **การติดตั้ง** to see recent installations and select **ระงับสิทธิ์** to revoke an installation. Access checks run on launch, foreground return and every five minutes while active. A person with a revoked installation needs a new invitation.
 
 Sign out with **ออกจากระบบ**. The admin cookie expires after 15 minutes and is independent of the visitor cookie. The sign-in retry limit applies per running function instance. To rotate the password, update it in Vercel and redeploy.
 
@@ -26,7 +26,7 @@ Sign out with **ออกจากระบบ**. The admin cookie expires after
 
 In **SQL Editor → New query**, run [new-demo-invite.sql](supabase/new-demo-invite.sql) once per person. For a preview, replace the production hostname with the exact demo preview hostname, without https:// or a trailing slash. Copy the invitation from the results privately. Do not put it in tickets, screenshots, or logs.
 
-- A new link can be claimed for 15 minutes by default. The admin can choose 1–1440 minutes. Loading the link or showing a chat preview never claims it.
+- A new invitation expires 60 seconds after creation or immediately on first successful activation, whichever comes first. This deadline does not end existing installation access. Have the iPhone recipient install first, then generate the invitation. Loading the link or showing a chat preview never claims it.
 - On iPhone, install **before** activating. Copy the invitation, open /setup in Safari, add to Home Screen, launch that icon and paste the invitation. Activating in Safari binds it to Safari storage. The Home Screen app may use separate storage.
 - One successful claim atomically associates the cookie ID with a public key. A valid legacy cookie registers its first key on upgrade. When Safari and the PWA share an old cookie, open the preferred installation first. Other copies may need a fresh invitation. Deleting storage can require reactivation.
 - The private key is stored non-exportable in IndexedDB. This is installation binding, not hardware attestation. A 120-second proof cookie gates the app shell. The app separately verifies a signed challenge before boot. Renewals preserve the installation ID.

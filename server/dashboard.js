@@ -30,7 +30,7 @@ export function loginPage() {
 <section class="card create">
 <form id="generate">
 <label>ชื่อผู้รับ / โน้ตส่วนตัว<input id="recipient" maxlength="80" placeholder="เช่น คุณพลอย (ไม่บังคับ)" autocomplete="off"></label>
-<label>อายุลิงก์ (นาที)<input type="number" min="1" max="1440" value="15" id="minutes" required></label>
+<p class="lifetime">ใช้ครั้งเดียว · 60 วินาที</p>
 <button class="primary">+ สร้างลิงก์</button></form>
 <div id="result" hidden><label for="link">ลิงก์เชิญส่วนตัว</label>
 <div class="line"><input id="link" dir="ltr" readonly><button id="copy">คัดลอก</button></div>

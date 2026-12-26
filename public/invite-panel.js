@@ -4,11 +4,11 @@ function notice(text){
   el('notice').textContent=text;
   if(text)noticeTimer=setTimeout(()=>{el('notice').textContent=''},5000);
 }
-const date=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
+const date=new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'medium'});
 const when=value=>date.format(new Date(value));
 const link=code=>location.origin+'/api/invite/'+encodeURIComponent(code);
 const names={active:'รอใช้งาน',used:'ใช้แล้ว',expired:'หมดอายุ / ยกเลิก'};
-let page=0, timer, current=0, lastCode, pending, noticeTimer;
+let page=0, timer, resultUntil, current=0, lastCode, pending, noticeTimer;
 function clearResult(){
   lastCode=null;
   el('result').hidden=true;
@@ -73,6 +73,7 @@ function error(e){
     'ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อแล้วลองใหม่');
 }
 function show(code,until){
+  resultUntil=Date.parse(until);
   lastCode=code;
   el('result').hidden=false;
   el('link').value=link(code);
@@ -139,7 +140,10 @@ async function refresh(initial=false){
     if(lastCode && !data.watching)clearResult();
     if(initial)notice('');
     clearTimeout(timer);
-    timer=setTimeout(()=>refresh(),Math.min(15000,Math.max(1000,data.expires*1000-Date.now()+100)));
+    const deadlines=data.rows.filter(row=>row.status==='active').map(row=>Date.parse(row.until));
+    if(lastCode)deadlines.push(resultUntil);
+    const nextExpiry=Math.max(1000,Math.min(...deadlines)-Date.now()+100);
+    timer=setTimeout(()=>refresh(),Math.min(15000,nextExpiry,Math.max(1000,data.expires*1000-Date.now()+100)));
   }catch(e){
     if(id!==current)return;
     reset();
@@ -170,7 +174,7 @@ el('generate').onsubmit=async e=>{
   button.disabled=true;
   clearResult();
   try{
-    const data=await api('create',{minutes:el('minutes').valueAsNumber,note:el('recipient').value});
+    const data=await api('create',{note:el('recipient').value});
     if(el('panel').hidden)return;
     switchView('links');
     el('recipient').value='';

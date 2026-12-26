@@ -60,12 +60,15 @@ test('private dashboard',async t=>{
   assert.ok(result.headers['Set-Cookie'].includes('Secure; HttpOnly; SameSite=Strict'));
   const cookie=result.headers['Set-Cookie'].split(';')[0];
   await t.test('create a host-scoped link and revoke only if unused',async()=>{
-    for(const minutes of [-1,0,1441,1.5])assert.equal((await post({action:'create',minutes},cookie)).statusCode,400);
-    assert.equal((await post({action:'create',minutes:15,note:'a'.repeat(81)},cookie)).statusCode,400);
-    const made=await post({action:'create',minutes:15,note:'  พลอย  '},cookie);
+    for(const minutes of [-1,0,2,15,1440,1441,1.5])assert.equal((await post({action:'create',minutes},cookie)).statusCode,400);
+    assert.equal((await post({action:'create',minutes:1,note:'a'.repeat(81)},cookie)).statusCode,400);
+    const before=Date.now();
+    const made=await post({action:'create',note:'  พลอย  '},cookie);
     assert.equal(made.body.note,undefined);
     assert.equal(row.note,'พลอย');
     assert.equal(made.statusCode,201);
+    const expiry=Date.parse(made.body.expires_at);
+    assert.ok(expiry>=before+60000 && expiry<=Date.now()+60000);
     const code=made.body.code;
     assert.ok(code.length>=32 && row.code===code);
     assert.equal((await post(list,cookie)).body.rows[0].status,'active');

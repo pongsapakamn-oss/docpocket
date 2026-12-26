@@ -55,7 +55,7 @@ export default async function handler(req,res) {
   const host=req.headers.host;
   if(!host || !/^[a-z0-9.-]+$/i.test(host) || req.headers.origin!=='https://'+host ||
       !/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) return res.status(403).end();
-  const {action,password,minutes,code,filter='all',page=0,watch}=req.body||{};
+  const {action,password,minutes=1,code,filter='all',page=0,watch}=req.body||{};
   if(action==='logout') {
     setCookie(res,'',0);
     return res.status(200).json({ok:true});
@@ -108,9 +108,9 @@ export default async function handler(req,res) {
       return res.status(saved.data?200:409).json({ok:!!saved.data});
     }
     if(action==='create'){
-      if(!Number.isInteger(minutes) || minutes<1 || minutes>1440) return res.status(400).end();
+      if(minutes!==1) return res.status(400).end();
       const code=randomBytes(24).toString('hex');
-      const expires_at=new Date(Date.now()+minutes*60000).toISOString();
+      const expires_at=new Date(Date.now()+60_000).toISOString();
       const {error}=await db.from('invites').insert({code,site_host:host,expires_at,note:note.trim()||null});
       if(error) throw error;
       return res.status(201).json({code,expires_at,expires});
