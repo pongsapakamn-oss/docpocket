@@ -740,7 +740,17 @@ html.saved-detail,html.saved-detail body,html.saved-detail #app,html.saved-detai
 .saved-heading svg{transform:rotate(180deg)}
 
 html.saved-detail #hdr h1{color:white}
-.saved-detail #nv{display:none}
+.saved-detail #nv,.saved-detail #fab{display:none}
+/* Keep the status area and toolbar blue. Dim only the page below them. */
+html.saved-detail #vwr{
+  background-image:linear-gradient(var(--app-header) calc(max(var(--sat),10px) + 70px),transparent 0)
+}
+@media(prefers-reduced-motion:no-preference){
+  .saved-page{animation:document-enter .22s ease-out}
+  .saved-detail #vwr.on .vstage{animation:document-enlarge .2s ease-out}
+}
+@keyframes document-enter{from{opacity:0;transform:translateX(18px)}}
+@keyframes document-enlarge{from{opacity:0;transform:scale(.96)}}
 .saved-detail #v1{overflow:hidden;background:white;border-radius:24px 24px 0 0}
 .saved-page{display:flex;flex-direction:column;flex:1;min-height:0;text-align:center;color:var(--app-header)}
 .saved-content{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:22px 0 12px}
@@ -753,7 +763,7 @@ html.saved-detail #hdr h1{color:white}
 .birth-scan .vf{aspect-ratio:210/297;width:90%;margin-inline:auto;border-radius:6px}
 .saved-page:is(.house,.birth) .saved-content{container-type:size;padding:16px 0 8px}
 .saved-page:is(.house,.birth) .saved-content p{margin:2px 0 10px}
-.saved-page:is(.house,.birth) .saved-frame{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+.saved-page .saved-frame{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
 .saved-page:is(.house,.birth) .saved-caption{display:block;color:#4e5b83;font-size:12px;line-height:20px}
 .saved-page.house .saved-frame{
   width:min(100%,max(240px,calc((100cqh - 92px) * .7926)));
