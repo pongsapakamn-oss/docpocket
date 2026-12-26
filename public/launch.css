@@ -1,0 +1,24 @@
+/* Only present during an authorized cold launch or installation check. */
+.launch-screen {
+  position:fixed; inset:0; z-index:2147483647; box-sizing:border-box;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-between;
+  background:#090909 url('/splash/1206x2622.png') center / contain no-repeat;
+  color:white; font:500 14px/1.45 system-ui,sans-serif; text-align:center;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));
+}
+.launch-screen strong,.launch-screen p {
+  margin:0; padding:6px 12px; color:white; background:#141417; border-radius:10px;
+}
+.launch-screen p {font-size:12px; max-width:36em}
+#app.rdy ~ .launch-screen {display:none}
+#app:has(#auth) ~ .launch-screen {display:none}
+@media (device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1320x2868.png') } }
+@media (device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1260x2736.png') } }
+@media (device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1290x2796.png') } }
+@media (device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1179x2556.png') } }
+@media (device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1284x2778.png') } }
+@media (device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1170x2532.png') } }
+@media (device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1125x2436.png') } }
+@media (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait) { .launch-screen { background-image:url('/splash/1242x2688.png') } }
+@media (device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) { .launch-screen { background-image:url('/splash/828x1792.png') } }
+@media (device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait) { .launch-screen { background-image:url('/splash/750x1334.png') } }
