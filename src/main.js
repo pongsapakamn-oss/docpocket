@@ -244,19 +244,32 @@ function showSaved(kind){
   const d=savedDoc(kind),type=savedTypes[kind];
   const first=d?.images.front?'front':'back';
   const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
-  const panels=sides.map(key=>`<div class="saved-frame">
-    <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
-    <div class="wmo" data-wm></div><small class="saved-caption">ภาพสาธิต</small></div>`).join('');
+  const panels=sides.map(key=>`<div class="saved-frame" data-side="${key}">
+    <img class="pimg" draggable="false" alt="${type.title}" data-img="${d.id}:${key}">
+    <div class="wmo" data-wm></div>${kind==='id'?'<small class="saved-caption">ภาพสาธิต</small>':''}</div>`).join('');
   S.savedKind=kind;
   renderHdr();
   mount(1,`<div class="saved-page ${kind}">
     <div class="saved-content">
       <h2>เอกสาร${type.title}</h2><p>${type.subtitle}</p>
       ${panels||'<p class="saved-empty">ยังไม่มีภาพเอกสาร</p>'}
+      ${panels&&kind!=='id'?'<small class="saved-caption">ภาพสาธิต</small>':''}
     </div>
-    <div class="saved-footer"><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
+    <div class="saved-footer"><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>${kind==='house'?'ดูภาพเต็มจอ':'ดูภาพเต็ม'}</button></div>
   </div>`);
   $('#v1').scrollTop=0
+  if(kind==='house'||kind==='birth'){
+    for(const frame of $$('.saved-frame',$('#v1'))){
+      let last=null;
+      frame.addEventListener('click',e=>{
+        if(e.target.closest('button')||S.view)return;
+        if(last && e.timeStamp-last.timeStamp<340 && Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY)<36){
+          last=null;
+          A['saved-full'](frame.dataset);
+        }else last=e;
+      });
+    }
+  }
 }
 function clearSaved(){
   if(!S.savedKind)return;
@@ -424,7 +437,8 @@ function openView(id,side){
     lockShow('verify',{cancel:true,done:()=>{S.rv=true;openView(id,side)}});return
   }
   if(!side)side=S.flip?'back':'front';
-  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||!!(d.images.front&&d.images.back),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');if(S.tab===0)applyTheme();fitV();
+  const pages=S.savedKind==='house'?['front','back'].filter(key=>d.images[key]):null;
+  S.view={id,side,pages,single:demoOnly&&d.demoKind==='birth',canFlip:!pages&&(!S.savedKind||!!(d.images.front&&d.images.back)),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');if(S.tab===0)applyTheme();fitV();
   if(demoOnly){void w.offsetWidth;setTimeout(()=>w.classList.remove('vnow'),80)}else vAnim(true); // public build: the full view pops up at once, no fade and no grow-from-card movement
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
@@ -436,21 +450,83 @@ function drawView(){
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
   $('#vwr').classList.toggle('birth-view',v.single);
+  $('#vwr').classList.toggle('house-view',!!v.pages);
+  if(v.pages){
+    $('#vstage').innerHTML=`<div class="house-track">${v.pages.map(key=>`
+      <div class="house-slide" data-side="${key}">
+        <div class="vbox"><div class="vfc"><img draggable="false" alt="${savedTypes.house.labels[key]}" data-vimg="${key}"></div>
+        <div class="wmo" data-wm></div></div>
+      </div>`).join('')}</div>`;
+    if(v.pages.length===2)$('#vwr .vt').insertAdjacentHTML('beforeend',
+      `<button class="zc" data-act="house-slide">${ic('chev',26)}</button>`);
+    positionHouse(v);
+  }
   if(S.savedKind){
     $('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร');
     $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">ภาพสาธิต</small>');
   }
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
-  $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
+  $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else if(!v.pages)fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
   fitV()}
-function fitV(){const v=S.view,b=$('#vbox'),st=$('#vstage');if(!v||!b||!st)return;
+function positionHouse(v,drag=0){
+  const track=$('#vstage .house-track');
+  const index=v.pages.indexOf(v.side);
+  track.style.transform=`translateY(calc(${-100*index}% + ${drag}px))`;
+  for(const slide of track.children)slide.setAttribute('aria-hidden',String(slide.dataset.side!==v.side));
+  const arrow=$('#vwr [data-act="house-slide"]');
+  if(arrow){
+    arrow.classList.toggle('up',index===1);
+    arrow.setAttribute('aria-label',index?'เลื่อนไปหน้าก่อนหน้า':'เลื่อนไปหน้าถัดไป');
+  }
+}
+function slideHouse(v,index){
+  if(!v?.pages)return;
+  $('#vstage .house-track').classList.remove('dragging');
+  v.side=v.pages[index]||v.side;
+  v.z=1;v.tx=v.ty=0;
+  positionHouse(v);
+  fitV();
+}
+function fitV(){const v=S.view,b=$('#vbox'),st=$('#vstage');if(!v||!st)return;
+  if(v.pages){
+    const rotate=st.clientHeight>st.clientWidth;
+    const width=rotate?st.clientHeight:st.clientWidth;
+    const height=rotate?st.clientWidth:st.clientHeight;
+    for(const box of $$('.vbox',st)){
+      const active=box.parentElement.dataset.side===v.side;
+      box.style.width=width+'px';box.style.height=height+'px';
+      box.style.transform=`translate(-50%,-50%) translate(${active?v.tx:0}px,${active?v.ty:0}px) rotate(${rotate?90:0}deg) scale(${active?v.z:1})`;
+    }
+    return;
+  }
+  if(!b)return;
   const W=st.clientWidth-(v.single?0:28),H=st.clientHeight-(v.single?0:8),A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
   b.style.width=bw+'px';b.style.height=bw/A+'px';
   b.style.transform=`translate(${v.tx}px,${v.ty}px) translate(-50%,-50%)${ang?` rotate(${ang}deg)`:''} scale(${v.z})`;
   const l=$('#vzl');if(l)l.textContent=Math.round(v.z*100)+'%'}
 function vZoom(z){const v=S.view;if(!v)return;v.z=clamp(z,1,4);if(v.z===1){v.tx=0;v.ty=0}fitV()}
-function vPtr(e){const v=S.view;if(!v||!e.target.closest('#vbox'))return;const m=v.ptr;
+function vPtr(e){const v=S.view;if(!v||!e.target.closest('.vbox'))return;const m=v.ptr;
+  if(v.pages){
+    const track=$('#vstage .house-track');
+    if(e.type==='pointerdown'){
+      e.target.closest('.vbox').setPointerCapture(e.pointerId);
+      v.drag=!m.size&&v.z===1&&v.pages.length===2;
+      track.classList.toggle('dragging',v.drag);
+      if(!v.drag)positionHouse(v);
+    }else if(v.drag&&m.has(e.pointerId)){
+      const dy=e.clientY-v.sy,dx=e.clientX-v.sx;
+      const index=v.pages.indexOf(v.side);
+      if(e.type==='pointermove'){
+        const offset=clamp(dy,-track.clientHeight,track.clientHeight);
+        positionHouse(v,(index===0?dy>0:dy<0)?offset*.15:offset);
+      }else{
+        v.drag=false;
+        const change=e.type==='pointerup'&&Math.abs(dy)>Math.max(42,Math.abs(dx));
+        slideHouse(v,change?index-Math.sign(dy):index);
+      }
+    }
+  }
   if(e.type==='pointerdown'){if(!m.size){v.sx=e.clientX;v.sy=e.clientY;v.moved=false}m.set(e.pointerId,{x:e.clientX,y:e.clientY});if(m.size>1)v.moved=true;if(m.size===2){const [a,b]=[...m.values()];v.d0=Math.hypot(a.x-b.x,a.y-b.y);v.z0=v.z}}
   else if(e.type==='pointermove'&&m.has(e.pointerId)){const p=m.get(e.pointerId);m.set(e.pointerId,{x:e.clientX,y:e.clientY});if(Math.hypot(e.clientX-v.sx,e.clientY-v.sy)>8)v.moved=true;
     if(m.size===1&&v.z>1){v.tx+=e.clientX-p.x;v.ty+=e.clientY-p.y;fitV()}else if(m.size===2&&v.d0){const [a,b]=[...m.values()];vZoom(v.z0*Math.hypot(a.x-b.x,a.y-b.y)/v.d0)}}
@@ -798,6 +874,7 @@ const A={
   'open-view'(){if(!demoOnly)S.rv=true;const d=curDoc();d?openView(d.id,S.flip?'back':'front'):toast('ยังไม่มีเอกสาร ลองสแกนเอกสารแรกของคุณ')},
   view:d=>openView(d.id,d.side),'view-close':closeView,
   'view-rot'(){const v=S.view;if(!v)return;v.o=((v.o||0)-90)%360;v.z=1;v.tx=0;v.ty=0;const b=$('#vbox');if(b){b.style.transition='transform .35s ease';fitV();setTimeout(()=>{b.style.transition=''},380)}},
+  'house-slide'(){const v=S.view;if(v?.pages&&!v.ptr.size)slideHouse(v,v.side==='front'?1:0)},
   'view-flip'(){const v=S.view;if(!v||v.single||!v.canFlip)return;v.side=v.side==='front'?'back':'front';if(!S.savedKind&&v.id===S.selId)S.flip=v.side==='back';$('#vflip').classList.toggle('f',v.side==='back')},
   zoom:d=>{const v=S.view;vZoom(+d.v===0?1:v.z+ +d.v/100)},
   'v-adjust'(){const v=S.view;if(!v)return;if(!docById(v.id).images[v.side])return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);adjustSaved(v.id,v.side)},
@@ -1108,7 +1185,7 @@ function boot(){
   $('#bd').addEventListener('click',closeSheet);
   $('#vwr').addEventListener('click',e=>{const v=S.view;if(v&&!v.moved&&e.target.closest('#vbox')&&!e.target.closest('button')){if(demoOnly){cancelTap();A['view-flip']()}else afterWave(A['view-flip'])}});
   ['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>$('#vwr').addEventListener(t,vPtr));
-  $('#vwr').addEventListener('wheel',e=>{if(S.view&&e.target.closest('#vbox')){e.preventDefault();vZoom(S.view.z*Math.exp(-e.deltaY*.002))}},{passive:false});
+  $('#vwr').addEventListener('wheel',e=>{if(S.view&&e.target.closest('.vbox')){e.preventDefault();vZoom(S.view.z*Math.exp(-e.deltaY*.002))}},{passive:false});
   addEventListener('resize',fitV);
   setInterval(()=>{if(!S.auto||S.tab!==0||S.view||$('#sh.on')||Date.now()<S.pz)return;const c=$('#cr');if(!c)return;const e=c.children[S.ci+2];if(e)c.scrollTo({left:crX(c,e),behavior:'smooth'})},4500);
   document.addEventListener('click',e=>{if(!e.target.closest('.dfoot'))return;const t=Date.now();dbgN=t-dbgT<2500?dbgN+1:1;dbgT=t;if(dbgN>=5){dbgN=0;dbgSheet()}});

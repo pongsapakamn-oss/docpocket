@@ -54,12 +54,13 @@ with sync_playwright() as pw:
                 photo = loc('.saved-page.birth img.ok')
                 photo.wait_for()
                 rect = photo.bounding_box()
-                assert abs(rect['width'] - width) < 1
-                assert abs(rect['height'] - width * size[1] / size[0]) < 1
+                assert 210 <= rect['width'] < width
+                assert abs(rect['height'] - rect['width'] * size[1] / size[0]) < 1
                 assert loc('.saved-caption').bounding_box()['y'] >= rect['y'] + rect['height'] - 1
             if kind == 'house' and side == 'front':
                 loc('[data-act="saved-full"]').tap()
                 expect(loc('#vwr.on')).to_be_visible()
+                expect(loc('[data-act="house-slide"]')).to_have_count(0)
                 expect(loc('#vwr [data-act="scan-to"],#vwr [data-act="view-flip"]')).to_have_count(0)
                 loc('#vwr [data-act="view-close"]').tap()
             loc('[data-act="saved-back"]').tap()
@@ -87,10 +88,10 @@ with sync_playwright() as pw:
             expect(loc(selector)).to_have_css('background-color', home_color)
         expect(loc('meta[name=theme-color]')).to_have_attribute('content', theme_color)
         expect(loc('#hdr')).to_have_text('เอกสาร')
-        expect(loc('.saved-caption')).to_have_count(count)
+        expect(loc('.saved-caption')).to_have_count(1)
         expect(loc('#nv')).to_be_hidden()
         expect(loc('.saved-page button')).to_have_count(1)
-        expect(loc('.saved-page button')).to_have_text('ดูภาพเต็ม')
+        expect(loc('.saved-page button')).to_have_text('ดูภาพเต็มจอ' if kind=='house' else 'ดูภาพเต็ม')
         for label in ['เปลี่ยนภาพ', 'ภาพบน', 'ภาพล่าง', 'เพิ่มภาพ']:
             expect(loc('.saved-page')).not_to_contain_text(label)
         for w,h in [(320,568),(440,956),(402,812)]:
@@ -105,18 +106,63 @@ with sync_playwright() as pw:
         for i in range(count):
             img = images.nth(i)
             expect(img).to_have_class(re.compile(r'\bok\b'))
-            if kind != 'birth':
+            if kind == 'id':
                 assert abs(img.bounding_box()['width'] - width) < 1
+        if kind in ('house','birth'):
+            target = images.last
+            target.tap()
+            expect(loc('#vwr.on')).to_have_count(0)
+            target.tap()
+            expect(loc('#vwr.on')).to_be_visible()
+            if kind=='house':
+                expect(loc('.house-slide[aria-hidden=false]')).to_have_attribute('data-side','back')
+            loc('#vwr [data-act="view-close"]').tap()
+            expect(loc('#vwr')).not_to_be_visible()
         loc('[data-act="saved-full"]').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
         expect(loc('#vwr .saved-demo')).to_have_text('ภาพสาธิต')
-        if kind == 'birth':
+        if kind in ('birth','house'):
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
-            page.wait_for_function("Math.abs(document.querySelector('#vbox').getBoundingClientRect().width - innerWidth) < 1", timeout=4000)
+        if kind == 'birth':
+            for selector in ['.birth .saved-frame','#vwr .vfc']:
+                expect(loc(selector)).to_have_css('border-top-color','rgb(199, 227, 247)')
+            page.wait_for_function("Math.abs(document.querySelector('#vbox').getBoundingClientRect().width - innerWidth + 24) < 1", timeout=4000)
             full = loc('#vbox').bounding_box()
             assert abs(full['height'] - full['width'] * 4 / 3) < 1
             assert full['y'] + full['height'] <= 812
+        elif kind == 'house':
+            arrow=loc('[data-act="house-slide"]')
+            current=loc('.house-slide[aria-hidden=false]')
+            expect(current).to_have_attribute('data-side','front')
+            arrow.tap()
+            expect(current).to_have_attribute('data-side','back')
+            expect(arrow).to_have_attribute('aria-label','เลื่อนไปหน้าก่อนหน้า')
+            session = page.context.new_cdp_session(page)
+            def touch(event, *points):
+                session.send('Input.dispatchTouchEvent', dict(type=event, touchPoints=[
+                    dict(x=x, y=y, id=i) for i, (x, y) in enumerate(points)
+                ]))
+
+            def swipe(y, end):
+                page.wait_for_timeout(320)
+                touch('touchStart', (180, y))
+                for i in range(1, 7):
+                    touch('touchMove', (180, y + (end-y)*i/6))
+                touch('touchEnd')
+
+            swipe(250,520)
+            expect(current).to_have_attribute('data-side','front')
+            swipe(520,250)
+            expect(current).to_have_attribute('data-side','back')
+            page.wait_for_timeout(320)
+            touch('touchStart', (150, 350), (250, 450))
+            touch('touchMove', (100, 260), (300, 540))
+            touch('touchEnd')
+            expect(current.locator('.vbox')).not_to_have_attribute('style',re.compile(r'.*scale\(1\).*'))
+            swipe(250,420)
+            page.wait_for_timeout(450)
+            expect(current).to_have_attribute('data-side','back')
         else:
             loc('#vwr [data-act="view-flip"]').tap()
             expect(loc('#vflip')).to_have_class('vflip f')

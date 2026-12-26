@@ -748,13 +748,41 @@ html.saved-detail #hdr h1{color:white}
 .saved-frame+.saved-frame{margin-top:14px}
 .saved-frame .pimg{position:absolute;inset:0}
 .birth-scan .vf{aspect-ratio:210/297;width:90%;margin-inline:auto;border-radius:6px}
-/* Let the upload determine preview height. Keep the caption off the image. */
-.saved-page.birth .saved-frame{aspect-ratio:auto;border-radius:0;background:transparent}
+.saved-page:is(.house,.birth) .saved-content{container-type:size;padding:16px 0 8px}
+.saved-page:is(.house,.birth) .saved-content p{margin:2px 0 10px}
+.saved-page:is(.house,.birth) .saved-frame{touch-action:pan-y;user-select:none;-webkit-touch-callout:none}
+.saved-page:is(.house,.birth) .saved-caption{display:block;color:#4e5b83;font-size:12px;line-height:20px}
+.saved-page.house .saved-frame{
+  width:min(100%,max(240px,calc((100cqh - 92px) * .7926)));
+  margin-inline:auto;border-radius:8px;box-shadow:0 2px 5px #192f5526
+}
+.saved-page.house .saved-frame+.saved-frame{margin-top:8px}
+.saved-page.birth .saved-frame{
+  aspect-ratio:auto;width:min(90%,max(220px,calc((100cqh - 92px) * .7071)));
+  margin:12px auto 0;background:#d7ebfa;border:5px solid #c7e3f7;
+  border-radius:3px;box-shadow:0 2px 9px #182e5440
+}
 .saved-page.birth .saved-frame .pimg{position:static;height:auto;object-fit:contain}
-.saved-page.birth .saved-caption{display:block;margin-top:6px;font-size:12px}
-#vwr.birth-view{background:#10121b}
-.birth-view .vstage{bottom:var(--sab);left:var(--sal);right:var(--sar)}
-.birth-view .vbox,.birth-view .vfc,.birth-view .wmo{border-radius:0}
+.saved-page:is(.birth,.house) .saved-caption{margin-top:4px}
+#vwr:is(.birth-view,.house-view){background:rgba(0,0,0,.28)}
+#vwr:is(.birth-view,.house-view) .vstage{
+  inset:calc(var(--sat) + 66px) max(12px,var(--sar)) calc(var(--sab) + 68px) max(12px,var(--sal))
+}
+#vwr.birth-view .vfc{border:5px solid #c7e3f7;background:#d7ebfa;border-radius:3px}
+.birth-view .vbox,.birth-view .wmo{border-radius:3px}
+.house-track,.house-slide{height:100%;width:100%;position:relative}
+.house-slide{overflow:hidden}
+.house-view .vfc{border-radius:9px;background:#e1f1f9;transform:none}
+.house-view .vfc img{object-fit:contain;user-select:none;-webkit-user-drag:none}
+.house-view [data-act="house-slide"] svg{transform:rotate(90deg)}
+.house-view [data-act="house-slide"].up svg{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:no-preference){
+  .house-track:not(.dragging){transition:transform .26s ease-out}
+  .house-view [data-act="house-slide"] svg{transition:transform .22s}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #vwr:is(.birth-view,.house-view) .vstage{bottom:var(--sab)}
+}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
 .saved-footer .bt{margin:0;background:var(--app-header);color:white;border-radius:16px;min-height:48px}
 .saved-footer .bt:disabled{opacity:.45}
