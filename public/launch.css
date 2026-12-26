@@ -2,11 +2,18 @@
 .launch-screen {
   position:fixed; inset:0; z-index:2147483647; box-sizing:border-box;
   display:flex; flex-direction:column; align-items:center; justify-content:space-between;
-  background:#090909 url('/splash/1206x2622.png') center / contain no-repeat;
+  background:#090909 url('/splash/1206x2622.png') center / cover no-repeat;
+  /* The opaque artwork is 9:16 inside a taller transparent PNG.
+     Fill the viewport with that area, allowing for rounding at the edges. */
+  background-size:max(100%, 56.5vh) auto;
+  background-size:max(100%, 56.5dvh) auto;
   color:white; font:500 14px/1.45 system-ui,sans-serif; text-align:center;
   padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));
 }
-.launch-screen strong,.launch-screen p {
+.launch-screen strong {
+  font-size:13px; font-weight:500; text-shadow:0 1px 4px #000;
+}
+.launch-screen p {
   margin:0; padding:6px 12px; color:white; background:#141417; border-radius:10px;
 }
 .launch-screen p {font-size:12px; max-width:36em}

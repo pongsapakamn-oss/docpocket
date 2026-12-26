@@ -29,13 +29,22 @@ with sync_playwright() as pw:
         page.goto('https://test.invalid/',wait_until='commit')
         splash=page.locator('.launch-screen')
         expect(splash).to_be_visible()
-        expect(splash).to_contain_text('DocPocket')
+        expect(splash).to_have_text('ไม่ใช่แอปของรัฐบาล')
+        assert splash.bounding_box()==dict(x=0,y=0,width=402,height=874)
         page.wait_for_function("document.querySelector('#app').hidden")
         expect(page.locator('#app')).to_be_hidden()
         page.evaluate('''async () => {
             const image=new Image();
             image.src=getComputedStyle(document.querySelector('.launch-screen')).backgroundImage.slice(5,-2);
             await image.decode();
+            const style=getComputedStyle(document.querySelector('.launch-screen'));
+            const probe=document.createElement('div');
+            probe.style.width=style.backgroundSize.replace(/ auto$/, '');
+            document.querySelector('.launch-screen').append(probe);
+            const width=probe.getBoundingClientRect().width;
+            probe.remove();
+            if (width < innerWidth || width*16/9 < innerHeight)
+                throw Error('Visible artwork does not cover the viewport');
             if (!image.src.endsWith('/1206x2622.png') || image.naturalWidth!==1206) throw Error(image.src);
         }''')
         deadline=time.monotonic()+5

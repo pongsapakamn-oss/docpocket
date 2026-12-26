@@ -110,6 +110,8 @@ test('demo invite gate with a simulated Supabase database', async t => {
     assert.equal(checking.status,200);
     const markup=await checking.text();
     assert.match(markup,/launch-screen/);
+    assert.match(markup,/viewport-fit=cover/);
+    assert.match(markup,/>ไม่ใช่แอปของรัฐบาล<\/strong>/);
     assert.match(markup,/check-installation/);
     assert.ok(!markup.includes('id="app"'));
     for(const asset of ['/launch.css','/splash/1206x2622.png'])
