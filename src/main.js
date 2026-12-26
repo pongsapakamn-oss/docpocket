@@ -258,17 +258,15 @@ function showSaved(kind){
     <div class="saved-footer"><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>${kind==='house'?'ดูภาพเต็มจอ':'ดูภาพเต็ม'}</button></div>
   </div>`);
   $('#v1').scrollTop=0
-  if(kind==='house'||kind==='birth'){
-    for(const frame of $$('.saved-frame',$('#v1'))){
-      let last=null;
-      frame.addEventListener('click',e=>{
-        if(e.target.closest('button')||S.view)return;
-        if(last && e.timeStamp-last.timeStamp<340 && Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY)<36){
-          last=null;
-          A['saved-full'](frame.dataset);
-        }else last=e;
-      });
-    }
+  for(const frame of $$('.saved-frame',$('#v1'))){
+    let last=null;
+    frame.addEventListener('click',e=>{
+      if(e.target.closest('button')||S.view)return;
+      if(last && e.timeStamp-last.timeStamp<340 && Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY)<36){
+        last=null;
+        A['saved-full'](frame.dataset);
+      }else last=e;
+    });
   }
 }
 function clearSaved(){
@@ -426,7 +424,7 @@ function go(i){
   if(S.tab===2&&i!==2)stopCam();
   S.tab=i;closeSheet();closeViewNow();closeEd();closeDet();closeProf();closeAp();renderHdr();
   $$('.view').forEach((v,j)=>v.classList.toggle('on',j===i));$$('.ni').forEach((b,j)=>{b.classList.toggle('on',j===i);b.toggleAttribute('aria-current',j===i)});
-  $('#fab').classList.toggle('on',i===0);R[i]();$('#v'+i).scrollTop=0}
+  $('#fab').classList.toggle('on',i===0||i===1);R[i]();$('#v'+i).scrollTop=0}
 function rerender(){R[S.tab]()}
 
 /* ===================== viewer ===================== */

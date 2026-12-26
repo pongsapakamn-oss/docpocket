@@ -21,6 +21,10 @@ with sync_playwright() as pw:
     theme_color = loc('meta[name=theme-color]').get_attribute('content')
     width = loc('#v0 .card3d').bounding_box()['width']
 
+    chat = loc('#fab')
+    home_chat = chat.bounding_box()
+    assert home_chat
+
     def tab(index):
         loc(f'#nv [data-arg="{index}"]').tap()
         loc(f'#v{index}.on').wait_for()
@@ -66,6 +70,11 @@ with sync_playwright() as pw:
             loc('[data-act="saved-back"]').tap()
 
     tab(1)
+    assert chat.bounding_box() == home_chat
+    chat.tap()
+    expect(loc('#sh.on h3')).to_have_text('ช่วยเหลือ')
+    page.keyboard.press('Escape')
+    expect(loc('#sh.on')).to_have_count(0)
     loc('[data-act="saved-open"][data-arg="birth"]').tap()
     expect(loc('.saved-page button')).to_be_disabled()
     expect(loc('.saved-page button')).to_have_count(1)
@@ -108,19 +117,24 @@ with sync_playwright() as pw:
             expect(img).to_have_class(re.compile(r'\bok\b'))
             if kind == 'id':
                 assert abs(img.bounding_box()['width'] - width) < 1
-        if kind in ('house','birth'):
-            target = images.last
-            target.tap()
-            expect(loc('#vwr.on')).to_have_count(0)
-            target.tap()
-            expect(loc('#vwr.on')).to_be_visible()
-            if kind=='house':
-                expect(loc('.house-slide[aria-hidden=false]')).to_have_attribute('data-side','back')
-            loc('#vwr [data-act="view-close"]').tap()
-            expect(loc('#vwr')).not_to_be_visible()
+        expect(chat).to_be_hidden()
+        expect(loc('.saved-page')).to_have_css('animation-name', 'document-enter')
+        target = images.last
+        target.tap()
+        expect(loc('#vwr.on')).to_have_count(0)
+        target.tap()
+        expect(loc('#vwr.on')).to_be_visible()
+        if kind=='house':
+            expect(loc('.house-slide[aria-hidden=false]')).to_have_attribute('data-side','back')
+        loc('#vwr [data-act="view-close"]').tap()
+        expect(loc('#vwr')).not_to_be_visible()
         loc('[data-act="saved-full"]').tap()
         loc('#vwr.on').wait_for()
         expect(loc('#lock.on')).to_have_count(0)
+        expect(loc('#vstage')).to_have_css('animation-name', 'document-enlarge')
+        expect(loc('meta[name=theme-color]')).to_have_attribute('content',theme_color)
+        strip = Image.open(io.BytesIO(page.screenshot(clip=dict(x=110,y=0,width=2,height=60))))
+        assert strip.getpixel((0,3))[:3] == strip.getpixel((0,42))[:3] == tuple(bytes.fromhex(theme_color[1:]))
         expect(loc('#vwr .saved-demo')).to_have_text('ภาพสาธิต')
         if kind in ('birth','house'):
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
@@ -169,6 +183,7 @@ with sync_playwright() as pw:
         loc('#vwr [data-act="view-close"]').tap()
         loc('[data-act="saved-back"]').tap()
         expect(loc('#nv')).to_be_visible()
+        expect(chat).to_be_visible()
         expect(loc('#hdr')).to_have_css('background-color', 'rgb(255, 255, 255)')
         print('PASS', kind)
     tab(0)
