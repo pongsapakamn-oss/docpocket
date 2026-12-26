@@ -21,6 +21,11 @@ test('private dashboard',async t=>{
   let row;
   t.mock.method(globalThis,'fetch',async (input,opts)=>{
     const req=new Request(input,opts),url=new URL(req.url),q=url.searchParams;
+    if(url.pathname==='/rest/v1/rpc/dp_overview'){
+      assert.deepEqual(await req.json(),{p_host:host,p_filter:'installed',p_search:'พลอย',
+        p_offset:12,p_limit:12,p_watch:null});
+      return Response.json({count:13,rows:[],summary:{installed:13}});
+    }
     assert.equal(url.pathname,'/rest/v1/invites');
     if(req.method==='POST'){
       row={...await req.json(),used_at:null};
@@ -30,6 +35,12 @@ test('private dashboard',async t=>{
     assert.equal(q.get('site_host'),'eq.'+host);
     if(req.method==='GET')return Response.json([row],{headers:{'content-range':'0-0/1'}});
     assert.equal(req.method,'PATCH');
+    if(q.get('select')==='note'){
+      assert.equal(q.get('code'),'eq.'+row.code);
+      assert.equal(q.get('expires_at'),'eq.'+row.expires_at);
+      Object.assign(row,await req.json());
+      return Response.json([{note:row.note}]);
+    }
     assert.equal(q.get('used_at'),'is.null');
     assert.equal(q.get('code'),'eq.'+row.code);
     assert.ok(q.get('expires_at').startsWith('gt.'));
@@ -43,7 +54,8 @@ test('private dashboard',async t=>{
     const login=await middleware(new Request(origin+path));
     assert.equal(login.status,200);
     assert.ok(!(await login.text()).includes(password));
-    assert.equal((await post(list,await accessCookie(host))).statusCode,401);
+    for(const action of ['list','overview','activity','disable','note'])
+      assert.equal((await post({action},await accessCookie(host))).statusCode,401);
     assert.equal((await post(list,'',{'x-panel-path':'/admin'})).statusCode,404);
     assert.equal((await post({action:'login',password},'',{origin:'https://other.invalid'})).statusCode,403);
     assert.equal((await post({action:'login',password:'wrong'})).statusCode,401);
@@ -52,9 +64,22 @@ test('private dashboard',async t=>{
   assert.equal(result.statusCode,200);
   assert.ok(result.headers['Set-Cookie'].includes('Secure; HttpOnly; SameSite=Strict'));
   const cookie=result.headers['Set-Cookie'].split(';')[0];
+  await t.test('overview scopes searches and pagination to the signed host',async()=>{
+    const query={action:'overview',search:' พลอย ',filter:'installed',page:1,host:'other.invalid'};
+    for(const bad of [{search:'x'.repeat(81)},{filter:'wrong'},{page:-1}]){
+      assert.equal((await post({...query,...bad},cookie)).statusCode,400);
+    }
+    const panel=await post(query,cookie);
+    assert.equal(panel.statusCode,200);
+    assert.equal(panel.body.pages,2);
+    assert.equal(panel.body.summary.installed,13);
+  });
   await t.test('create a host-scoped link and revoke only if unused',async()=>{
     for(const minutes of [-1,0,1441,1.5])assert.equal((await post({action:'create',minutes},cookie)).statusCode,400);
-    const made=await post({action:'create',minutes:15},cookie);
+    assert.equal((await post({action:'create',minutes:15,note:'a'.repeat(81)},cookie)).statusCode,400);
+    const made=await post({action:'create',minutes:15,note:'  พลอย  '},cookie);
+    assert.equal(made.body.note,undefined);
+    assert.equal(row.note,'พลอย');
     assert.equal(made.statusCode,201);
     const code=made.body.code;
     assert.ok(code.length>=32 && row.code===code);
@@ -64,6 +89,13 @@ test('private dashboard',async t=>{
     const used=(await post(list,cookie)).body.rows[0];
     assert.equal(used.status,'used');
     assert.equal(used.code,undefined);
+    assert.equal(used.note,'พลอย');
+    const edit={action:'note',suffix:used.suffix,until:used.until,note:'K'};
+    assert.equal((await post({...edit,suffix:'%%%%%%'},cookie)).statusCode,400);
+    assert.equal((await post(edit,cookie)).statusCode,200);
+    assert.equal(row.note,'K');
+    assert.equal((await post({...edit,note:''},cookie)).statusCode,200);
+    assert.equal(row.note,null);
     assert.equal((await post({action:'revoke',code},cookie)).statusCode,409);
     row.used_at=null;
     assert.equal((await post({action:'revoke',code},cookie)).statusCode,200);

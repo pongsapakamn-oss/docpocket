@@ -73,11 +73,57 @@ export default async function handler(req,res) {
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
     });
     const now=new Date().toISOString();
+    if(action==='overview'){
+      const {search=''}=req.body;
+      if(!['all','active','used','expired','installed','revoked'].includes(filter) ||
+        !Number.isInteger(page)||page<0||page>100000||typeof search!=='string'||search.length>80)
+        return res.status(400).end();
+      const {data,error}=await db.rpc('dp_overview',{
+        p_host:host,p_filter:filter,p_search:search.trim(),p_offset:page*size,p_limit:size,
+        p_watch:typeof watch==='string'&&/^[A-Za-z0-9_-]{20,128}$/.test(watch)?watch:null
+      });
+      if(error||!data)throw Error();
+      return res.status(200).json({...data,expires,pages:Math.ceil(data.count/size)});
+    }
+    if(action==='activity'){
+      const [devices,events]=await Promise.all([
+        db.from('dp_installations').select('id,enrolled_at,last_seen,revoked_at').eq('site_host',host).order('last_seen',{ascending:false}).limit(100),
+        db.from('dp_events').select('event,installation,happened_at,city,country,network').eq('site_host',host)
+          .gt('happened_at',new Date(Date.now()-30*86400000).toISOString()).order('happened_at',{ascending:false}).limit(100)
+      ]);
+      if(devices.error||events.error)throw Error();
+      return res.status(200).json({devices:devices.data,events:events.data});
+    }
+    if(action==='disable'){
+      const id=req.body.id;
+      if(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id))return res.status(400).end();
+      const result=await db.from('dp_installations').update({revoked_at:now})
+        .eq('site_host',host).eq('id',id).is('revoked_at',null).select('id').maybeSingle();
+      if(result.error)throw result.error;
+      return res.status(result.data?200:409).json({ok:!!result.data});
+    }
+    const note=req.body.note===undefined?'':req.body.note;
+    if(['create','note'].includes(action) &&
+        (typeof note!=='string'||note.length>80||/[\x00-\x1f\x7f]/.test(note)))return res.status(400).end();
+    if(action==='note'){
+      const {suffix,until}=req.body;
+      if(typeof suffix!=='string'||!/^([a-zA-Z0-9-]{6})$/.test(suffix)||
+          typeof until!=='string'||until.length>40||!Number.isFinite(Date.parse(until)))return res.status(400).end();
+      // Resolve exactly one row without exposing spent invitation tokens.
+      const lookup=await db.from('invites').select('code').eq('site_host',host)
+        .eq('expires_at',until).like('code','%'+suffix).limit(2);
+      if(lookup.error)throw lookup.error;
+      if(lookup.data.length!==1)return res.status(409).end();
+      const saved=await db.from('invites').update({note:note.trim()||null}).eq('site_host',host)
+        .eq('code',lookup.data[0].code).eq('expires_at',until).select('note').maybeSingle();
+      if(saved.error)throw saved.error;
+      return res.status(saved.data?200:409).json({ok:!!saved.data});
+    }
     if(action==='create'){
       if(!Number.isInteger(minutes) || minutes<1 || minutes>1440) return res.status(400).end();
       const code=randomBytes(24).toString('hex');
       const expires_at=new Date(Date.now()+minutes*60000).toISOString();
-      const {error}=await db.from('invites').insert({code,site_host:host,expires_at});
+      const {error}=await db.from('invites').insert({code,site_host:host,expires_at,note:note.trim()||null});
       if(error) throw error;
       return res.status(201).json({code,expires_at,expires});
     }
@@ -93,7 +139,7 @@ export default async function handler(req,res) {
     }
     if(action!=='list' || !['all','active','used','expired'].includes(filter) ||
         !Number.isInteger(page) || page<0 || page>100000) return res.status(400).end();
-    let query=db.from('invites').select('code,expires_at,used_at',{count:'exact'}).eq('site_host',host);
+    let query=db.from('invites').select('code,expires_at,used_at,note',{count:'exact'}).eq('site_host',host);
     if(filter==='used') query=query.not('used_at','is',null);
     if(filter==='active') query=query.is('used_at',null).gt('expires_at',now);
     if(filter==='expired') query=query.is('used_at',null).lte('expires_at',now);
@@ -102,7 +148,7 @@ export default async function handler(req,res) {
     if(error) throw error;
     const rows=data.map(row=>{
       const status=row.used_at?'used':Date.parse(row.expires_at)>Date.now()?'active':'expired';
-      return {status,suffix:row.code.slice(-6),until:row.expires_at,used:row.used_at,
+      return {status,note:row.note||'',suffix:row.code.slice(-6),until:row.expires_at,used:row.used_at,
         code:status==='active'?row.code:undefined};
     });
     // The newest link can sort onto another page when older links expire later.
@@ -116,7 +162,7 @@ export default async function handler(req,res) {
         watching = !!result.data;
       }
     }
-    return res.status(200).json({rows,expires,watching,pages:Math.ceil(count/size)});
+    return res.status(200).json({rows,count,expires,watching,pages:Math.ceil(count/size)});
   } catch {
     return res.status(503).end();
   }

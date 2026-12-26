@@ -73,6 +73,9 @@ with sync_playwright() as pw:
     def reset_wave():
         page.evaluate('window.waveShown = false')
 
+    expect(page.locator('#hdr .hrow > span:first-child')).to_have_text('สวัสดี')
+    expect(page.locator('#hdr .badge')).to_have_text('ONLINE')
+    expect(page.locator('#v0 .home-notice')).to_have_count(0)
     page.locator('#v0 .rvl').tap()
     expect(page.locator('#tap-loader')).to_be_visible()
     assert page.locator('#lock.on').count() == 0, 'Password must follow the wave'
@@ -93,11 +96,23 @@ with sync_playwright() as pw:
     expect(card).to_have_class('card3d f')
     no_wave()
     page.wait_for_timeout(1500)
+    def check_chrome(opened):
+        dark = page.locator('html').get_attribute('data-theme') == 'dark'
+        normal, dim = ('#262c78', '#202566') if dark else ('#303891', '#292f7b')
+        color = dim if opened else normal
+        expect(page.locator('meta[name=theme-color]')).to_have_attribute('content', color)
+        rgb = tuple(bytes.fromhex(color[1:]))
+        for selector in ['html', 'body']:
+            expect(page.locator(selector)).to_have_css('background-color', f'rgb{rgb}')
+        expect(page.locator('#hdr')).to_have_css('background-color', f'rgb{tuple(bytes.fromhex(normal[1:]))}')
+    check_chrome(False)
     # Double tap enlarges the current side without flipping first.
     r = card.bounding_box()
     page.touchscreen.tap(r['x'] + r['width']/2, r['y'] + r['height']/2)
     page.touchscreen.tap(r['x'] + r['width']/2, r['y'] + r['height']/2)
     page.locator('#vwr.on #vflip.f').wait_for()
+    expect(page.locator('#vwr .saved-demo')).to_be_visible()
+    check_chrome(True)
     no_wave()
     page.locator('#vwr [data-act=view-flip]').tap()
     expect(page.locator('#vflip')).not_to_have_class('vflip f')
@@ -108,11 +123,13 @@ with sync_playwright() as pw:
     no_wave()
     page.locator('#vwr [data-act=view-close]').tap()
     page.locator('#vwr.on').wait_for(state='hidden')
+    check_chrome(False)
     page.locator('#v0 [data-act=flip]:not(.card3d)').tap()
     expect(card).not_to_have_class('card3d f')
     no_wave()
     page.locator('#v0 [data-act=open-view]').tap()
     page.locator('#vwr.on #vflip').wait_for()
+    check_chrome(True)
     no_wave()
     page.locator('#vwr [data-act=view-close]').tap()
     page.locator('#vwr.on').wait_for(state='hidden')
