@@ -9,7 +9,9 @@ Vercel-hosted demo builds require the invitation lock, including previews. Set `
 3. Open **Deployments → demo preview → ⋯ → Redeploy**. The lock uses a build setting as well as server checks. After any change, redeploy. Vercel's own preview protection can still require team sign-in before an invitation is shown.
 4. After testing, use the same steps for Production only when ready to release. No direct change to main is required for preview testing.
 
-After creating the invites table, apply `supabase/installation-access.sql` once. This adds service-only installation and audit tables, two transactional functions, and hourly retention cleanup using pg_cron. Deploy the locked build only after the migration.
+After creating the invites table, apply `supabase/installation-access.sql` once. This adds service-only installation and audit tables, two transactional functions, and hourly retention cleanup using pg_cron. Apply [admin-overview.sql](supabase/admin-overview.sql) after installation-access.sql and before deploying the new panel. It adds a nullable installation ID to invitations and links new activations in the same transaction as the one-time claim. Old installations and redeemed invitations without a link remain separate. Run tests/admin-overview.sql on a test database to check permissions, totals and binding.
+
+The five overview counts are global for this host. Used links and installations overlap. Active installations include offline devices that still have permission. Expired includes canceled links. Tap a count to filter and tap again to reset. Search matches the recipient note, invitation suffix or installation ID. The countdown updates every second. The page checks for changes every 15 seconds and on return to the foreground. Revocation takes effect on the next access check.
 
 ## Manage invitations from the demo website
 

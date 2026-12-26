@@ -25,8 +25,15 @@ export function loginPage() {
 <input id="password" type="password" autocomplete="current-password" required maxlength="256">
 <button class="primary">เข้าสู่ระบบ</button></form>
 <div id="panel" hidden>
-<h1>จัดการลิงก์เชิญ</h1>
-<p>หนึ่งลิงก์ต่อหนึ่งการติดตั้ง · เวลาไทย</p>
+<h1>จัดการสิทธิ์เข้าใช้งาน</h1>
+<p>หนึ่งลิงก์ต่อหนึ่งการติดตั้ง · เวลาไทย · อัปเดตทุก 15 วินาที</p>
+<div id="summary" aria-label="ภาพรวมทั้งหมด">
+<button data-filter="installed">ใช้งานอยู่<strong>–</strong></button>
+<button data-filter="active">รอใช้งาน<strong>–</strong></button>
+<button data-filter="used">ใช้แล้ว<strong>–</strong></button>
+<button data-filter="revoked">ระงับแล้ว<strong>–</strong></button>
+<button data-filter="expired">หมดอายุ / ยกเลิก<strong>–</strong></button>
+</div>
 <section class="card create">
 <form id="generate">
 <label>ชื่อผู้รับ / โน้ตส่วนตัว<input id="recipient" maxlength="80" placeholder="เช่น คุณพลอย (ไม่บังคับ)" autocomplete="off"></label>
@@ -36,17 +43,17 @@ export function loginPage() {
 <div class="line"><input id="link" dir="ltr" readonly><button id="copy">คัดลอก</button></div>
 <p id="deadline"></p></div></section>
 <nav class="line"><div id="views">
-<button data-view="links" aria-pressed="true">ลิงก์เชิญ</button>
-<button data-view="devices" aria-pressed="false">การติดตั้ง</button>
+<button data-view="links" aria-pressed="true">ผู้รับและสิทธิ์</button>
 <button data-view="events" aria-pressed="false">ประวัติ</button>
 </div><button id="refresh">รีเฟรช</button></nav>
 <section class="card" id="links">
-<div class="line"><h2>รายการลิงก์ <small id="total"></small></h2>
-<select aria-label="กรองสถานะ" id="filter"><option value="all">ทั้งหมด</option><option value="active">รอใช้งาน</option><option value="used">ใช้แล้ว</option><option value="expired">หมดอายุหรือยกเลิก</option></select></div>
+<div class="line"><h2>รายการ <small id="total"></small></h2>
+<select aria-label="กรองสถานะ" id="filter"><option value="all">ทั้งหมด</option><option value="installed">ใช้งานอยู่</option><option value="revoked">ระงับแล้ว</option><option value="active">รอใช้งาน</option><option value="used">ใช้แล้ว</option><option value="expired">หมดอายุหรือยกเลิก</option></select></div>
+<input id="search" type="search" autocomplete="off" maxlength="80" aria-label="ค้นหาผู้รับ" placeholder="ค้นหาชื่อผู้รับ โน้ต ท้ายลิงก์ หรือรหัสการติดตั้ง">
 <div id="rows"></div>
 <div id="pager" class="line" hidden><button id="prev">ก่อนหน้า</button><span id="position"></span><button id="next">ถัดไป</button></div>
 </section>
-<section class="card" id="devices" hidden></section>
+
 <section class="card" id="events" hidden></section></div>
 <dialog id="editor"><form id="edit"><h2>แก้ไขชื่อผู้รับ</h2>
 <label for="note">ชื่อผู้รับ / โน้ตส่วนตัว · เฉพาะผู้ดูแล</label>
