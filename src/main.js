@@ -165,7 +165,7 @@ function renderHdr(){
   }
   const unread=S.badge?ANNS().filter(a=>!S.seen.includes(a.id)).length+expiring().filter(x=>!S.expSeen.includes(x.d.id+x.d.expires_on)).length:0;
   $('#hdr').innerHTML=`<div class="hi"><button class="avb" data-act="goto" data-arg="4" aria-label="โปรไฟล์ของฉัน"><img src="${avSrc()}" alt=""></button>
-   <div class="hmid"><div class="hrow">${S.tab===0?'<span class="home-brand">DocPocket'+(demoOnly||S.demo||isMock?' · สาธิต':'')+'</span>':'<span>สวัสดี</span>'}<span class="badge">ONLINE</span></div><div class="hname">คุณ ${esc(dname())}</div></div>
+   <div class="hmid"><div class="hrow"><span>สวัสดี</span><span class="badge">ONLINE</span></div><div class="hname">คุณ ${esc(dname())}</div></div>
    <div class="hbtns"><button class="hbtn" data-act="bell" aria-label="การแจ้งเตือน">${ic('bell',19)}${unread?'<i class="dot"></i>':''}</button><button class="hbtn" data-act="power" aria-label="ล็อกแอปหรือออกจากระบบ">${ic('power',19)}</button></div></div>`}
 
 /* ===================== views ===================== */

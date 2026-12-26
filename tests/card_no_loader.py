@@ -73,7 +73,7 @@ with sync_playwright() as pw:
     def reset_wave():
         page.evaluate('window.waveShown = false')
 
-    expect(page.locator('#hdr .home-brand')).to_have_text('DocPocket · สาธิต')
+    expect(page.locator('#hdr .hrow > span:first-child')).to_have_text('สวัสดี')
     expect(page.locator('#hdr .badge')).to_have_text('ONLINE')
     expect(page.locator('#v0 .home-notice')).to_have_count(0)
     page.locator('#v0 .rvl').tap()
