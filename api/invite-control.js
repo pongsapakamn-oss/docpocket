@@ -73,6 +73,18 @@ export default async function handler(req,res) {
       auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
     });
     const now=new Date().toISOString();
+    if(action==='overview'){
+      const {search=''}=req.body;
+      if(!['all','active','used','expired','installed','revoked'].includes(filter) ||
+        !Number.isInteger(page)||page<0||page>100000||typeof search!=='string'||search.length>80)
+        return res.status(400).end();
+      const {data,error}=await db.rpc('dp_overview',{
+        p_host:host,p_filter:filter,p_search:search.trim(),p_offset:page*size,p_limit:size,
+        p_watch:typeof watch==='string'&&/^[A-Za-z0-9_-]{20,128}$/.test(watch)?watch:null
+      });
+      if(error||!data)throw Error();
+      return res.status(200).json({...data,expires,pages:Math.ceil(data.count/size)});
+    }
     if(action==='activity'){
       const [devices,events]=await Promise.all([
         db.from('dp_installations').select('id,enrolled_at,last_seen,revoked_at').eq('site_host',host).order('last_seen',{ascending:false}).limit(100),
