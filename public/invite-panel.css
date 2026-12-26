@@ -94,3 +94,7 @@ article .installed,article .revoked{margin-top:6px}
  #summary button:nth-child(n+4){grid-column:span 3}
  #summary strong{font-size:21px}
 }
+
+.recipient{display:flex;align-items:center;gap:2px 12px;flex-wrap:wrap;margin-bottom:4px}
+.recipient code{font-size:13px;padding:4px 8px;white-space:normal;overflow-wrap:anywhere}
+.recipient small{margin:0}

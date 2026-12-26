@@ -18,13 +18,24 @@ test('private dashboard',async t=>{
   const password=randomUUID();
   Object.assign(process.env,{VITE_DEMO_ONLY:'1',SITE_LOCK:'1',ADMIN_PATH:path.slice(1),ADMIN_PASSWORD:password,
     ACCESS_SECRET:randomUUID(),SUPABASE_URL:'https://database.invalid',SUPABASE_SERVICE_ROLE_KEY:randomUUID()});
-  let row;
+  let row,failLookup=false;
+  const full=randomUUID(),masked=randomUUID(),missing=randomUUID(),legacy=randomUUID();
   t.mock.method(globalThis,'fetch',async (input,opts)=>{
     const req=new Request(input,opts),url=new URL(req.url),q=url.searchParams;
     if(url.pathname==='/rest/v1/rpc/dp_overview'){
       assert.deepEqual(await req.json(),{p_host:host,p_filter:'installed',p_search:'พลอย',
         p_offset:12,p_limit:12,p_watch:null});
-      return Response.json({count:13,rows:[],summary:{installed:13}});
+      return Response.json({count:13,rows:[
+        {id:masked,used:true},{id:full,used:true},{id:missing,used:true},{id:legacy},{used:true}
+      ],summary:{installed:13}});
+    }
+    if(url.pathname==='/rest/v1/dp_events'){
+      assert.equal(q.get('site_host'),'eq.'+host);
+      assert.equal(q.get('event'),'eq.claimed');
+      assert.equal(q.get('installation'),'in.('+[masked,full,missing].join(',')+')');
+      assert.ok(Math.abs(Date.parse(q.get('happened_at').slice(3))-(Date.now()-30*86400000))<5000);
+      if(failLookup)return Response.json({message:'unavailable'},{status:400});
+      return Response.json([{installation:full,network:'2001:db8::5'},{installation:masked,network:'192.0.2.x'}]);
     }
     assert.equal(url.pathname,'/rest/v1/invites');
     if(req.method==='POST'){
@@ -73,6 +84,12 @@ test('private dashboard',async t=>{
     assert.equal(panel.statusCode,200);
     assert.equal(panel.body.pages,2);
     assert.equal(panel.body.summary.installed,13);
+    assert.deepEqual(panel.body.rows.map(r=>r.activationNetwork),['192.0.2.x','2001:db8::5',null,undefined,undefined]);
+    failLookup=true;
+    const fallback=await post(query,cookie);
+    assert.equal(fallback.statusCode,200);
+    assert.equal(fallback.body.rows[0].networkError,true);
+    failLookup=false;
   });
   await t.test('create a host-scoped link and revoke only if unused',async()=>{
     for(const minutes of [-1,0,1441,1.5])assert.equal((await post({action:'create',minutes},cookie)).statusCode,400);
