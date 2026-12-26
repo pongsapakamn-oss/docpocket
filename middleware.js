@@ -28,7 +28,7 @@ export default async function middleware(request) {
       if((pathname==='/'||pathname.endsWith('.html')||pathname.endsWith('.js')) &&
          (!proof||visitorId(proof)!==visitorId(cookie)||!await remainingMs('proof:'+host,proof))){
         if(pathname.endsWith('.js'))return new Response(null,{status:403,headers});
-        return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><title>DocPocket</title><p id="check-installation">Checking access… Security checks log the approximate IP-based city, country and masked network for 30 days.</p><script type="module" src="/installation.js"></script>',{headers});
+        return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/launch.css"><title>DocPocket</title><div class="launch-screen" role="status"><strong lang="th">DocPocket · ไม่ใช่แอปของรัฐบาล</strong><p id="check-installation">Checking access… Security checks log the approximate IP-based city, country and masked network for 30 days.</p></div><script type="module" src="/installation.js"></script>',{headers});
       }
       const response = next();
       response.headers.set('Cache-Control', 'private, no-store');

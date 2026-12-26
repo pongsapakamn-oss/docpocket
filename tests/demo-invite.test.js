@@ -64,7 +64,7 @@ test('demo invite gate with a simulated Supabase database', async t => {
     return Response.json([]);
   });
   await t.test('direct entry is blocked, confirmation pages and previews do not claim', async () => {
-    for (const path of ['/','/?demo','/index.html','/privacy.html','/assets/main.js'])
+    for (const path of ['/launch.css','/splash/1206x2622.png','/','/?demo','/index.html','/privacy.html','/assets/main.js'])
       assert.equal((await gate(path)).status,403);
     for (const path of ['/api/invite/'+code, '/share.css','/api/demo-session','/api/activate','/setup','/manifest.webmanifest','/icons/apple-touch-icon.png'])
       assert.equal((await gate(path)).status,200);
@@ -106,7 +106,14 @@ test('demo invite gate with a simulated Supabase database', async t => {
     assert.ok(winner.headers['Set-Cookie'].includes('Max-Age='+ACCESS_SECONDS+'; Path=/; Secure; HttpOnly; SameSite=Lax'));
     cookie=winner.headers['Set-Cookie'].split(';')[0];
     assert.equal((await call(invite,'POST')).statusCode,410);
-    assert.equal((await gate('/',cookie)).status,200);
+    const checking=await gate('/',cookie);
+    assert.equal(checking.status,200);
+    const markup=await checking.text();
+    assert.match(markup,/launch-screen/);
+    assert.match(markup,/check-installation/);
+    assert.ok(!markup.includes('id="app"'));
+    for(const asset of ['/launch.css','/splash/1206x2622.png'])
+      assert.equal((await gate(asset,cookie)).status,200);
     assert.equal((await gate('/')).status,403);
     assert.equal((await gate('/setup',cookie)).status,303);
     assert.equal((await call(invite,'GET',cookie)).statusCode,303);
