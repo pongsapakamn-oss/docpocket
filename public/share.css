@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#eef2ff 0%,#f8fafc 60%);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;color:#1e293b}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;padding-block:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom));background:linear-gradient(160deg,#eef2ff 0%,#f8fafc 60%);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif;color:#1e293b}
 .card{width:100%;max-width:400px;background:#fff;border-radius:24px;padding:40px 32px 32px;text-align:center;box-shadow:0 10px 40px rgba(30,41,59,.10)}
 .icon{width:72px;height:72px;border-radius:50%;margin:0 auto 22px;display:flex;align-items:center;justify-content:center}
 .icon svg{width:34px;height:34px}

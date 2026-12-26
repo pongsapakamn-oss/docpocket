@@ -201,8 +201,8 @@ body{font-family:'Prompt','Noto Sans Thai',Loma,Thonburi,system-ui,-apple-system
 #app{display:flex;flex-direction:column;background:var(--app-header);color:var(--ink);--sf:#fff;--tx:#14213d;--mt:#5b6b82;--ln:#d9e1ec;--sf2:#f4f6fa;--mint:#f0eff8;--pri:#303891}
 @media(prefers-color-scheme:dark){:root{--hd:#303891;--pri:#303891;--blue:#2f54d9;--mint:#f0eff8;--bg:#eef2f7;--sf:#fff;--sf2:#f4f6fa;--tx:#14213d;--mt:#5b6b82;--ln:#d9e1ec;--red:#c62828}}
 #app:not(.rdy) #hdr,#app:not(.rdy) #mn,#app:not(.rdy) #nv,#app:not(.rdy) #fab{display:none}
-#hdr{flex:none;background:var(--app-header);color:#fff;padding:max(var(--sat),10px) 18px 74px}
-@media(max-width:374px){#hdr{padding:max(var(--sat),6px) 12px 70px}}
+#hdr{flex:none;background:var(--app-header);color:#fff;padding:calc(var(--sat) + 10px) 18px 74px}
+@media(max-width:374px){#hdr{padding:calc(var(--sat) + 6px) 12px 70px}}
 #mn{position:relative;flex:1;min-height:0;margin-top:-66px;z-index:2}
 .view{position:absolute;inset:0;padding:0 16px;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .view>*{flex:none}.view>.pn{flex:1 0 auto}
@@ -603,6 +603,9 @@ html[data-theme=dark] input[type=date]{background:#0f1131;border-color:#2f3570;c
 
 /* ===== passcode sheet: app dimmed behind it, no hint line. Sizes = the original sheet (74px keys, 22px title, ~3/4 of the screen) ===== */
 .lock.dim{background:rgba(10,12,40,.5)}
+/* Header plus the 50% password overlay for browsers with separate chrome. */
+html.home-password{--viewer-chrome:#1d225d}
+html.home-password[data-theme=dark]{--viewer-chrome:#181c50}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .pwb .ps{margin-top:6px;min-height:0}
 .pwb{max-height:92%}

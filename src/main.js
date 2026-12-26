@@ -738,8 +738,8 @@ const CODE_LEN=8,DEMO_CODE='00000000'; // new codes have 8 digits; a code saved 
 const waitLeft=()=>Math.max(0,Math.ceil(((ls(LF(),{}).until||0)-Date.now())/1000));
 function failed(){const f=ls(LF(),{n:0,until:0});f.n=(f.n||0)+1;if(f.n%5===0)f.until=Date.now()+Math.min(900,30*2**(f.n/5-1))*1000;sv(LF(),f);return f}
 let L=null,lt;
-function lockShow(mode,o={}){cancelTap();L={mode,n:mode==='set'?CODE_LEN:((ls(LK(),null)||{}).n||6),buf:'',first:'',msg:'',cancel:!!o.cancel,done:o.done||(()=>{}),busy:false,forgot:false};$('#lock').classList.add('on');lockDraw()}
-function lockHide(){clearInterval(lt);L=null;const e=$('#lock');e.classList.remove('on','dim','still');delete e.dataset.sig;e.innerHTML=''}
+function lockShow(mode,o={}){cancelTap();L={mode,n:mode==='set'?CODE_LEN:((ls(LK(),null)||{}).n||6),buf:'',first:'',msg:'',cancel:!!o.cancel,done:o.done||(()=>{}),busy:false,forgot:false};$('#lock').classList.add('on');lockDraw();applyTheme()}
+function lockHide(){clearInterval(lt);L=null;const e=$('#lock');e.classList.remove('on','dim','still');delete e.dataset.sig;e.innerHTML='';applyTheme()}
 function lockDraw(){
   const T={unlock:'ระบุรหัสผ่าน',verify:'ระบุรหัสผ่าน',set:L.first?'ยืนยันรหัสอีกครั้ง':`ตั้งรหัสล็อก ${L.n} หลัก`}[L.mode];
   const w=waitLeft(),sub=L.msg||(L.mode==='set'&&!L.first?'หลีกเลี่ยงเลขซ้ำหรือเรียงกัน เช่น 00000000 หรือ 12345678':w?`ใส่รหัสผิดหลายครั้ง ลองใหม่ได้ในอีก ${w} วินาที`:''),bad=!!L.msg&&/ไม่ถูก|ไม่ตรง|เดาง่าย|ผิด/.test(L.msg);
@@ -1001,6 +1001,7 @@ const C={
 function applyTheme(){const t=S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;document.documentElement.dataset.theme=t;
   const root=document.documentElement;
   root.classList.toggle('home-viewer',S.tab===0&&!!S.view);
+  root.classList.toggle('home-password',S.tab===0&&!!document.querySelector('#lock.on.dim'));
   const colors=getComputedStyle(root);
   const chrome=colors.getPropertyValue('--viewer-chrome').trim()||colors.getPropertyValue('--app-header').trim();
   $('meta[name=theme-color]')?.setAttribute('content',!S.savedKind&&root.classList.contains('demo-section')?'#ffffff':chrome)}
