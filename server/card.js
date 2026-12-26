@@ -4,6 +4,9 @@ const ICONS = {
   bad: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>`,
 };
 
+const ipChoice = `<label class="ip-choice"><input type="checkbox" name="shareIP" value="yes">
+  <span>Optional · Share my full IP address with the DocPocket admin for this activation only. Stored for 30 days for security. Leave unchecked to share only a masked network.</span></label>`;
+
 export const page = (kind, heading, text, button, options = {}) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -15,10 +18,12 @@ ${options.install ? '<meta name="apple-mobile-web-app-capable" content="yes"><me
 <div class="icon ${kind}">${ICONS[kind]}</div>
 <h1>${heading}</h1>
 <p>${text}</p>
-${button ? `<form method="POST"><button type="submit">${button}</button></form>` : ""}
+${button ? `<form data-activate method="POST"><input type="hidden" name="publicKey">${ipChoice}<button type="submit">${button}</button></form>` : ""}
 ${options.extra || ""}
+<p class="setup-hint">For security, DocPocket logs access checks with approximate IP-based city, country and masked network for 30 days. No GPS is used.</p>
 <div class="foot">DocPocket · One-time invitation</div>
-</main></body></html>`;
+<p id="activation-error" role="alert"></p>
+<script type="module" src="/installation.js"></script></main></body></html>`;
 
 export const send = (res, status, html) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -31,10 +36,10 @@ export const send = (res, status, html) => {
 export const setupPage = (heading = 'Invitation required', message =
   'An unused invitation is needed to activate DocPocket in this browser or Home Screen app.') =>
   page('warn', heading, message, null, {install:true, extra:`
-    <form method="POST" action="/api/activate">
+    <form data-activate method="POST" action="/api/activate"><input type="hidden" name="publicKey">
       <label for="invitation">Invitation link or code</label>
       <input id="invitation" name="invitation" type="text" required maxlength="512"
         autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your invitation here">
-      <button type="submit">Activate DocPocket</button>
+      ${ipChoice}<button type="submit">Activate DocPocket</button>
     </form>
     <p class="setup-hint">On iPhone, add this page to your Home Screen in Safari, open the resulting app, then paste the unused invitation here. Once activated, keep using the app without a new invitation while its access remains stored.</p>`});

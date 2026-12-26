@@ -1,3 +1,4 @@
+const verifier='/installation.js';
 // The server enforces access. Also cover open tabs, restored pages and sleeping phones.
 export function startDemo(boot) {
   let started = false, timer, version = 0;
@@ -12,7 +13,8 @@ export function startDemo(boot) {
     clearTimeout(timer);
     const before = performance.now();
     try {
-      const response = await fetch('/api/demo-session', { cache: 'no-store', redirect: 'error' });
+      const {verifyInstallation}=await import(/* @vite-ignore */ verifier);
+      const response = await verifyInstallation();
       if (current !== version) return;
       if (response.status === 403) return stop();
       if (!response.ok) throw new Error();
@@ -21,7 +23,7 @@ export function startDemo(boot) {
       const left = remainingMs - (performance.now() - before);
       if (!(left > 0 && left <= 365 * 24 * 60 * 60 * 1000)) return stop();
       // Recheck periodically; a multi-month timeout exceeds the browser timer range.
-      timer = setTimeout(check, Math.min(Math.ceil(left) + 50, 15 * 60 * 1000));
+      timer = setTimeout(check, Math.min(Math.ceil(left) + 50, 5 * 60 * 1000));
       if (!started) {
         started = true;
         boot();

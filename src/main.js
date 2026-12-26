@@ -30,7 +30,7 @@ const annIc=(a,cls='')=>a.pu?`<img class="nc-ic nc-pic ${cls}" src="${esc(a.pu)}
 const annCard=(a,home)=>`<button class="nc" data-act="ann" data-id="${esc(a.id)}">${annIc(a)}<span class="nc-bd"><span class="nc-hd"><b>${esc(a.t)}</b><span class="nc-dt">${annDate(a)}</span></span><p>${a.demo&&!home?'<i class="demo">DEMO</i>':''}${esc(a.s)}</p></span></button>`;
 const FOOT0='DocPocket · แอปจัดระเบียบเอกสารส่วนตัว · ไม่ใช่บริการของหน่วยงานรัฐ';
 // public DEMO build: one short non-affiliation line only (this app looks like a government app, so that line stays); other builds keep the full footer
-const foot=home=>demoOnly?(home?'DocPocket · ไม่ใช่บริการของหน่วยงานรัฐ':''):FOOT0+((S.demo||isMock)&&!home?' · โหมด DEMO':'');
+const foot=home=>demoOnly?'DocPocket · ไม่ใช่บริการของหน่วยงานรัฐ':FOOT0+((S.demo||isMock)&&!home?' · โหมด DEMO':'');
 const ART1=`<svg class="art" viewBox="0 0 150 72" aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9e7f8"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3279"/><stop offset="1" stop-color="#1d2160"/></linearGradient></defs>
  <g transform="rotate(-9 82 20)"><rect x="40" y="2" width="84" height="52" rx="6" fill="#eef4fc" stroke="#c8d6ee"/><rect x="40" y="2" width="84" height="9" rx="4" fill="#5b66d6"/><rect x="48" y="18" width="40" height="3" rx="1.5" fill="#b9c6e4"/><rect x="48" y="25" width="30" height="3" rx="1.5" fill="#b9c6e4"/></g>
  <rect x="22" y="20" width="90" height="56" rx="6" fill="url(#ga)" stroke="#c4d3ec"/><rect x="22" y="20" width="90" height="10" rx="5" fill="#dfe8f7"/><rect x="28" y="23.5" width="34" height="3" rx="1.5" fill="#303891"/>
@@ -165,7 +165,7 @@ function renderHdr(){
   }
   const unread=S.badge?ANNS().filter(a=>!S.seen.includes(a.id)).length+expiring().filter(x=>!S.expSeen.includes(x.d.id+x.d.expires_on)).length:0;
   $('#hdr').innerHTML=`<div class="hi"><button class="avb" data-act="goto" data-arg="4" aria-label="โปรไฟล์ของฉัน"><img src="${avSrc()}" alt=""></button>
-   <div class="hmid"><div class="hrow"><span>สวัสดี</span><span class="badge">ONLINE</span></div><div class="hname">คุณ ${esc(dname())}</div></div>
+   <div class="hmid"><div class="hrow">${S.tab===0?'<span class="home-brand">DocPocket'+(demoOnly||S.demo||isMock?' · สาธิต':'')+'</span>':'<span>สวัสดี</span>'}<span class="badge">ONLINE</span></div><div class="hname">คุณ ${esc(dname())}</div></div>
    <div class="hbtns"><button class="hbtn" data-act="bell" aria-label="การแจ้งเตือน">${ic('bell',19)}${unread?'<i class="dot"></i>':''}</button><button class="hbtn" data-act="power" aria-label="ล็อกแอปหรือออกจากระบบ">${ic('power',19)}</button></div></div>`}
 
 /* ===================== views ===================== */
@@ -183,7 +183,6 @@ function R0(){
   const card=`<div class="flipw${hid?' hid':''}"><div class="scene"><div class="card3d${S.flip?' f':''}" data-act="flip" role="button" aria-label="แตะเพื่อพลิกด้าน">${face('front')}${face('back')}</div></div>${hid?`<button class="rvl" data-act="reveal">${LOCK}<span>คลิกเพื่อแสดงบัตร</span></button>`:''}</div>`;
   mount(0,`${card}
    <div class="qa"><button class="rb" data-act="prof-open" aria-label="ข้อมูลบัตร">${ic('user',15)}</button><button class="pill" data-act="open-view">${ic('exp',15)}ขยายรูปบัตร</button><button class="rb" data-act="flip" aria-label="พลิกด้าน">${ic('flip',15)}</button></div>
-   <div class="home-notice" role="note">DocPocket · ${demoOnly||S.demo||isMock?'ตัวอย่างเอกสาร':'เอกสารส่วนบุคคล'} · ไม่ใช่แอปของรัฐบาล</div>
    <div class="pn"><h3 class="mh"><span>เมนูบริการ</span><button data-act="sc-all">ทั้งหมด ›</button></h3>
     <div class="grid">${SC.map(s=>`<button class="tile${s.off?' off':''}" data-act="sc" data-k="${s.k}"><span class="ic">${TILE[s.ti]}</span>${s.t}</button>`).join('')}</div>
     <div class="cr" id="cr">${[BL[BL.length-1],...BL,BL[0]].map((b,i)=>`<button class="bn ${bnCls(b)}" data-act="${b.go>=0?'goto':'noop'}" data-arg="${+b.go}"${i===0||i===BL.length+1?' aria-hidden="true" tabindex="-1"':''}>${bnInner(b)}</button>`).join('')}</div>
@@ -245,9 +244,9 @@ function showSaved(kind){
   const d=savedDoc(kind),type=savedTypes[kind];
   const first=d?.images.front?'front':'back';
   const sides=(kind==='house'?['front','back']:[first]).filter(key=>d?.images[key]);
-  const panels=sides.map(key=>`<button type="button" class="saved-frame" data-act="saved-full" data-side="${key}" aria-label="ดูภาพเต็ม ${type.title} ${SIDE[key]}">
+  const panels=sides.map(key=>`<div class="saved-frame">
     <img class="pimg" alt="${type.title}" data-img="${d.id}:${key}">
-    <span class="wmo" data-wm></span></button>`).join('');
+    <div class="wmo" data-wm></div><small class="saved-caption">ภาพสาธิต</small></div>`).join('');
   S.savedKind=kind;
   renderHdr();
   mount(1,`<div class="saved-page ${kind}">
@@ -255,7 +254,7 @@ function showSaved(kind){
       <h2>เอกสาร${type.title}</h2><p>${type.subtitle}</p>
       ${panels||'<p class="saved-empty">ยังไม่มีภาพเอกสาร</p>'}
     </div>
-    <div class="saved-footer"><small class="saved-notice" role="note">DocPocket · ตัวอย่างเอกสาร · ไม่ใช่แอปของรัฐบาล</small><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
+    <div class="saved-footer"><button class="bt" data-act="saved-full" data-side="${first}" ${sides.length?'':'disabled'}>ดูภาพเต็ม</button></div>
   </div>`);
   $('#v1').scrollTop=0
 }
@@ -425,40 +424,27 @@ function openView(id,side){
     lockShow('verify',{cancel:true,done:()=>{S.rv=true;openView(id,side)}});return
   }
   if(!side)side=S.flip?'back':'front';
-  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||(S.savedKind!=='house'&&!!(d.images.front&&d.images.back)),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');fitV();
+  S.view={id,side,single:demoOnly&&d.demoKind==='birth',canFlip:!S.savedKind||!!(d.images.front&&d.images.back),z:1,tx:0,ty:0,ptr:new Map(),d0:0,z0:1};closeSheet();$('#app').classList.add('v-open');drawView();const w=$('#vwr');if(demoOnly)w.classList.add('vnow');w.classList.add('on');if(S.tab===0)applyTheme();fitV();
   if(demoOnly){void w.offsetWidth;setTimeout(()=>w.classList.remove('vnow'),80)}else vAnim(true); // public build: the full view pops up at once, no fade and no grow-from-card movement
   log('viewed',`${d.title} · ${SIDE[side]}`)}
 /* Expanded preview: the card is shown large (rotated to landscape on a portrait phone, like the reference),
    with a back button, a flip button and a real 3D flip between the two independent images. */
 function drawView(){
   const v=S.view,d=docById(v.id);
-  const face=(s,reverse=false)=>{const im=d.images[s];if(S.savedKind&&!im)return '';return `<div class="vfc${reverse?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
-  const preview=S.savedKind==='house'?face(v.side):
-    `<div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back',true)}</div>`;
-  const personal=configured&&!demoOnly&&!isMock&&!S.demo&&!!S.user?.id;
-  $('#vwr').innerHTML=`<div class="vt">
-    <button class="zc" data-act="view-close" aria-label="กลับ">${ic('chev',26).replace('<svg','<svg class="rv"')}</button>
-    <span class="viewer-mode">${personal?'สำเนาเอกสารส่วนตัว · ไม่ใช่แอปของรัฐบาล':'DocPocket · ตัวอย่าง · ไม่ใช่แอปของรัฐบาล'}</span>
-    <button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button>
-   </div>
-   <div class="vstage" id="vstage"><div class="vbox" id="vbox">${preview}<div class="wmo" data-wm></div></div></div>`;
+  const face=s=>{const im=d.images[s];if(S.savedKind&&!im)return '';return `<div class="vfc${s==='back'?' bk':''}">${im?`<img alt="${SIDE[s]}ของ ${esc(d.title)}" data-vimg="${s}">`:`<div class="em"><b>ยังไม่มีภาพ${SIDE[s]}</b><button class="btn" data-act="scan-to" data-doc="${d.id}" data-side="${s}">เพิ่มภาพ${SIDE[s]}</button></div>`}</div>`};
+  $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
+   <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
+`;
+  if(demoOnly||S.demo||isMock||S.savedKind){
+    $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">ภาพสาธิต</small>');
+    if(S.savedKind)$('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร')
+  }
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
   $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
   fitV()}
 function fitV(){const v=S.view,b=$('#vbox'),st=$('#vstage');if(!v||!b||!st)return;
-  // The existing header and tab bar remain behind the popup. Measure their
-  // visible controls so the viewer does not cover them on smaller screens.
-  const overlay=$('#vwr'),bounds=overlay.getBoundingClientRect();
-  const header=$('#hdr .hi')||$('#hdr .saved-heading')||$('#hdr h1')||$('#hdr');
-  const nav=$('#nv'),scan=$('#nv .sb');
-  const headerEnd=header.getBoundingClientRect().bottom-bounds.top;
-  const top=Math.max(0,headerEnd+6);
-  const navTop=nav.getBoundingClientRect().height?Math.min(nav.getBoundingClientRect().top,scan.getBoundingClientRect().top):bounds.bottom;
-  overlay.style.setProperty('--viewer-controls-top',top+'px');
-  overlay.style.setProperty('--viewer-stage-top',(top+$('#vwr .vt').getBoundingClientRect().height+6)+'px');
-  overlay.style.setProperty('--viewer-stage-bottom',Math.max(0,bounds.bottom-navTop+6)+'px');
-  const W=Math.max(1,st.clientWidth-28),H=Math.max(1,st.clientHeight-8),A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
+  const W=st.clientWidth-28,H=st.clientHeight-8,A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
   b.style.width=bw+'px';b.style.height=bw/A+'px';
   b.style.transform=`translate(${v.tx}px,${v.ty}px) translate(-50%,-50%)${ang?` rotate(${ang}deg)`:''} scale(${v.z})`;
   const l=$('#vzl');if(l)l.textContent=Math.round(v.z*100)+'%'}
@@ -478,7 +464,9 @@ function vAnim(open,done){const b=$('#vbox'),f=vFrom(),rm=matchMedia('(prefers-r
 function closeView(){if(!S.view||S.vclosing)return;S.vclosing=true;$('#vwr').classList.add('out');vAnim(false,()=>{S.vclosing=false;$('#vwr').classList.remove('out');closeViewNow()})}
 function closeViewNow(){
   if(S.view&&S.tab===0&&S.view.id===S.selId){const c=$('.card3d');if(c){c.style.transition='none';c.classList.toggle('f',S.flip);void c.offsetWidth;c.style.transition=''}}
-  S.view=null;$('#app').classList.remove('v-open');$('#vwr').classList.remove('on')}
+  const restoreChrome=document.documentElement.classList.contains('home-viewer');
+  S.view=null;$('#app').classList.remove('v-open');$('#vwr').classList.remove('on');
+  if(restoreChrome)applyTheme()}
 async function copyWM(id,side){const v=id?{id,side}:S.view;if(!v)return;const d=docById(v.id),im=d?.images[v.side];if(!im)return toast(`ยังไม่มีภาพ${SIDE[v.side]}`);toast('กำลังสร้างสำเนา…');
   try{const c=await watermarkedCopy(await fetchBlob(im.path),im.rotation,im.crop,WMC());saveBlob(c,`${safeName(d.title)}-${v.side}-${WMC().on?'watermarked':'copy'}.jpg`);
     await log('copy_saved',`${d.title} · ${SIDE[v.side]}`);toast(WMC().on?'บันทึกสำเนาลายน้ำแล้ว (ต้นฉบับไม่ถูกแก้ไข)':'บันทึกสำเนาแล้ว (ลายน้ำปิดอยู่)')}catch(e){toast(e.message)}}
@@ -933,7 +921,11 @@ const C={
   'lock-after':el=>{S.lockAfter=+el.value;sv('dp_lockafter',S.lockAfter)},
   'wm-pos':el=>{S.wm.pos=el.value;sv('dp_wm',S.wm);$$('[data-wm]').forEach(e=>applyWM(e,WMV()))}};
 function applyTheme(){const t=S.theme==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):S.theme;document.documentElement.dataset.theme=t;
-  $('meta[name=theme-color]')?.setAttribute('content',!S.savedKind&&document.documentElement.classList.contains('demo-section')?'#ffffff':t==='dark'?'#262c78':'#303891')}
+  const root=document.documentElement;
+  root.classList.toggle('home-viewer',S.tab===0&&!!S.view);
+  const colors=getComputedStyle(root);
+  const chrome=colors.getPropertyValue('--viewer-chrome').trim()||colors.getPropertyValue('--app-header').trim();
+  $('meta[name=theme-color]')?.setAttribute('content',!S.savedKind&&root.classList.contains('demo-section')?'#ffffff':chrome)}
 function bnRead(){const f=$('#bnf');if(!f)return null;const g=n=>f.elements[n]?.value??'',ln=v=>v.replace(/\r/g,'').split('\n').slice(0,2).join('\n').trim().slice(0,90);
   return{...S.bnEd.b,img:S.bnEd.rm?null:(S.bnEd.b.img||null),url:S.bnEd.rm?null:(S.bnEd.b.url||null),pu:S.bnEd.pu||null,tpl:BTPL[g('tpl')]?g('tpl'):'b1',t1:g('t1').trim().slice(0,40),t2:ln(g('t2')),t3:ln(g('t3')),go:BGO.some(x=>x[0]===+g('go'))?+g('go'):-1}}
 function bnPv(){const b=bnRead(),e=$('#bnpv');if(!b||!e)return;e.className='bn '+bnCls(b);e.innerHTML=bnInner(b);hydrate(e);const w=$('#b3w');if(w)w.hidden=b.tpl!=='b2'}
