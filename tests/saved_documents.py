@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         assert abs(rect['height'] - rect['width'] * 297 / 210) < 1, rect
         return rect['width']
 
-    def upload(kind, side, color):
+    def upload(kind, side, color, size=(210, 297)):
         if not loc('#v2.on').count():
             tab(2)
         loc('#sd').select_option('saved-' + kind)
@@ -40,18 +40,23 @@ with sync_playwright() as pw:
             expect(loc('[data-act="scan-side"]')).to_have_count(0)
             portrait('.birth-scan .vf')
         data = io.BytesIO()
-        Image.new('RGB', (210, 297) if kind == 'birth' else (856, 540), color).save(data, 'PNG')
+        Image.new('RGB', size if kind == 'birth' else (856, 540), color).save(data, 'PNG')
         loc('#fg').set_input_files(dict(name='fake.png', mimeType='image/png', buffer=data.getvalue()))
         if kind == 'birth':
             expect(loc('.birth-scan .pv-img')).to_have_css('object-fit', 'contain')
-            scan_width = portrait('.birth-scan .vf')
+            portrait('.birth-scan .vf')
         loc('[data-act="scan-save"]').tap()
         loc('#v2.on').wait_for(state='hidden')
         if kind != 'id':
             loc('.saved-page').wait_for()
             expect(loc('#lock.on')).to_have_count(0)
             if kind == 'birth':
-                assert abs(portrait('.saved-page.birth .saved-frame') - scan_width) < 1
+                photo = loc('.saved-page.birth img.ok')
+                photo.wait_for()
+                rect = photo.bounding_box()
+                assert abs(rect['width'] - width) < 1
+                assert abs(rect['height'] - width * size[1] / size[0]) < 1
+                assert loc('.saved-caption').bounding_box()['y'] >= rect['y'] + rect['height'] - 1
             if kind == 'house' and side == 'front':
                 loc('[data-act="saved-full"]').tap()
                 expect(loc('#vwr.on')).to_be_visible()
@@ -69,6 +74,7 @@ with sync_playwright() as pw:
     upload('house', 'front', 'green')
     upload('house', 'back', 'yellow')
     upload('birth', 'front', 'purple')
+    upload('birth', 'front', 'orange', (600, 800))
     page.reload()
     loc('#app.rdy').wait_for()
     home = loc('#v0 .face img').first.get_attribute('data-img').split(':')[0]
@@ -107,6 +113,10 @@ with sync_playwright() as pw:
         expect(loc('#vwr .saved-demo')).to_have_text('ภาพสาธิต')
         if kind == 'birth':
             expect(loc('#vwr [data-act="view-flip"]')).to_have_count(0)
+            page.wait_for_function("Math.abs(document.querySelector('#vbox').getBoundingClientRect().width - innerWidth) < 1", timeout=4000)
+            full = loc('#vbox').bounding_box()
+            assert abs(full['height'] - full['width'] * 4 / 3) < 1
+            assert full['y'] + full['height'] <= 812
         else:
             loc('#vwr [data-act="view-flip"]').tap()
             expect(loc('#vflip')).to_have_class('vflip f')

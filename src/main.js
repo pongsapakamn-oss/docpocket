@@ -435,13 +435,17 @@ function drawView(){
   $('#vwr').innerHTML=`<div class="vt"><button class="zc" data-act="view-close" aria-label="กลับหน้าหลัก">${ic('chev',26).replace('<svg','<svg class="rv"')}</button><button class="zc" data-act="view-flip" aria-label="พลิกเอกสาร">${ic('flip',26)}</button></div>
    <div class="vstage" id="vstage"><div class="vbox" id="vbox"><div class="vflip${v.side==='back'?' f':''}" id="vflip">${face('front')}${face('back')}</div><div class="wmo" data-wm></div></div></div>
 `;
-  if(demoOnly||S.demo||isMock||S.savedKind)
+  $('#vwr').classList.toggle('birth-view',v.single);
+  if(S.savedKind){
+    $('#vwr .zc').setAttribute('aria-label','กลับไปยังเอกสาร');
+    $('#vwr .vt').insertAdjacentHTML('beforeend','<small class="saved-demo">ภาพสาธิต</small>');
+  }
   if(v.single||!v.canFlip)$('#vwr [data-act="view-flip"]').remove();
   $$('[data-wm]',$('#vwr')).forEach(el=>applyWM(el,WMV()));
   $$('[data-vimg]',$('#vwr')).forEach(el=>{const im=d.images[el.dataset.vimg];imgUrl(im,false).then(u=>{if(S.view===v){el.onload=()=>{if(v.single){v.ratio=el.naturalWidth/el.naturalHeight;fitV()}else fillCls(el)};el.src=u}}).catch(()=>toast('เปิดภาพไม่สำเร็จ'))});
   fitV()}
 function fitV(){const v=S.view,b=$('#vbox'),st=$('#vstage');if(!v||!b||!st)return;
-  const W=st.clientWidth-28,H=st.clientHeight-8,A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
+  const W=st.clientWidth-(v.single?0:28),H=st.clientHeight-(v.single?0:8),A=v.ratio||856/540,ang=((W<H)===(A>1)?90:0)+(v.o||0),rot=ang%180!==0;let bw=rot?Math.min(H,W*A):Math.min(W,H*A);
   b.style.width=bw+'px';b.style.height=bw/A+'px';
   b.style.transform=`translate(${v.tx}px,${v.ty}px) translate(-50%,-50%)${ang?` rotate(${ang}deg)`:''} scale(${v.z})`;
   const l=$('#vzl');if(l)l.textContent=Math.round(v.z*100)+'%'}

@@ -747,8 +747,14 @@ html.saved-detail #hdr h1{color:white}
 .saved-frame{position:relative;width:100%;aspect-ratio:856/540;overflow:hidden;border-radius:16px;background:#eef0fb}
 .saved-frame+.saved-frame{margin-top:14px}
 .saved-frame .pimg{position:absolute;inset:0}
-.saved-page.birth .saved-frame,.birth-scan .vf{aspect-ratio:210/297;width:90%;margin-inline:auto;border-radius:6px}
-.saved-page.birth .saved-frame{margin-block:auto}
+.birth-scan .vf{aspect-ratio:210/297;width:90%;margin-inline:auto;border-radius:6px}
+/* Let the upload determine preview height. Keep the caption off the image. */
+.saved-page.birth .saved-frame{aspect-ratio:auto;border-radius:0;background:transparent}
+.saved-page.birth .saved-frame .pimg{position:static;height:auto;object-fit:contain}
+.saved-page.birth .saved-caption{display:block;margin-top:6px;font-size:12px}
+#vwr.birth-view{background:#10121b}
+.birth-view .vstage{bottom:var(--sab);left:var(--sal);right:var(--sar)}
+.birth-view .vbox,.birth-view .vfc,.birth-view .wmo{border-radius:0}
 .saved-footer{flex:none;padding:10px 0 max(14px,var(--sab));background:white}
 .saved-footer .bt{margin:0;background:var(--app-header);color:white;border-radius:16px;min-height:48px}
 .saved-footer .bt:disabled{opacity:.45}
