@@ -83,6 +83,19 @@ export default async function handler(req,res) {
         p_watch:typeof watch==='string'&&/^[A-Za-z0-9_-]{20,128}$/.test(watch)?watch:null
       });
       if(error||!data)throw Error();
+      // Match only this page's linked activations, never by name or time.
+      const linked=data.rows.filter(row=>row.id && row.used);
+      if(linked.length){
+        const {data:claims,error:lookupError}=await db.from('dp_events')
+          .select('installation,network').eq('site_host',host).eq('event','claimed')
+          .in('installation',linked.map(row=>row.id))
+          .gt('happened_at',new Date(Date.now()-30*86400000).toISOString());
+        const networks=new Map((claims||[]).map(e=>[e.installation,e.network]));
+        for(const row of linked){
+          if(lookupError)row.networkError=true;
+          else row.activationNetwork=networks.get(row.id)||null;
+        }
+      }
       return res.status(200).json({...data,expires,pages:Math.ceil(data.count/size)});
     }
     if(action==='activity'){

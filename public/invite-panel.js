@@ -119,6 +119,9 @@ function item(tag,text,cls=''){
   node.className=cls;
   return node;
 }
+function networkLabel(network){
+  return network.endsWith('.x')||network.includes('/')?'IP (ปิดบางส่วน)':'IP (แชร์แบบเต็ม)';
+}
 function render(row){
   const line=item('article',''), info=item('div','');
   if(row.suffix){
@@ -129,9 +132,16 @@ function render(row){
       el('note').value=row.note;
       el('editor').showModal();
     };
-    info.append(edit,item('span',names[row.status],row.status),item('b','…'+row.suffix),
+    const recipient=item('div','','recipient');
+    recipient.append(edit);
+    if(row.used && row.id){
+      const ip=row.activationNetwork;
+      if(ip)recipient.append(item('code',networkLabel(ip)+' เมื่อเปิดใช้ · '+ip));
+      else recipient.append(item('small',row.networkError?'โหลด IP ไม่สำเร็จ':'ไม่มีข้อมูล IP ใน 30 วันที่ผ่านมา'));
+    }
+    info.append(recipient,item('span',names[row.status],row.status),item('b','…'+row.suffix),
       item('small',(row.used?'เปิดเมื่อ ':'หมดอายุ ')+when(row.used||row.until)+' น.'));
-    if(row.used&&!row.id)info.append(item('small','ไม่มีข้อมูลเชื่อมโยงการติดตั้ง'));
+    if(row.used&&!row.id)info.append(item('small','แสดง IP ไม่ได้ · ไม่มีข้อมูลเชื่อมโยงการติดตั้ง'));
   }else info.append(item('div','การติดตั้งที่ไม่มีลิงก์อ้างอิง'));
   if(row.id){
     info.append(item('span',names[row.device],row.device),item('b',row.id.slice(0,8)),
@@ -284,8 +294,7 @@ async function activity(){
         item('small',when(e.happened_at)),item('small',[e.city,e.country].filter(Boolean).join(' · ')||'ไม่ทราบตำแหน่ง'));
       row.append(info);
       if(e.network){
-        const masked=e.network.endsWith('.x')||e.network.includes('/');
-        row.append(item('code',(masked?'เครือข่าย ':'IP ')+e.network));
+        row.append(item('code',networkLabel(e.network)+' · '+e.network));
       }
       el('events').append(row);
     }
